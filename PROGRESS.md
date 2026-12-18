@@ -24,7 +24,9 @@ Last updated: 2026-12-18
 
 ## Where we are
 
-**Setup step 7 next:** Git and GitHub.
+**Paused 2026-12-18 after setup.** All setup steps are done. Code step 8 is
+next: `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType`.
+Nothing has been pushed to OneStream in this rework.
 
 ### Out of sync with the server
 
@@ -44,7 +46,7 @@ Last updated: 2026-12-18
 | 4. Connect, validate, preview-push | Done | Validate `Ready`; preview as above |
 | 5. XF Project | Done | `XFProject\xCust_Kantar_Fabric_Integration.xfproj`, 96 files extracted 2026-12-18. MasterDrilling scratch extract settled the Run button wiring |
 | 6. PLAN.md, PROGRESS.md, README.md | Done | README follows APIUserManagement; processes and settings detail added in step 15 |
-| 7. Git and GitHub | Not started | `jgoodwinwork/FabricUploadSolution`, branch `main` |
+| 7. Git and GitHub | Done | `jgoodwinwork/FabricUploadSolution` (private, SHA-1), branch `main`. `core.longpaths` set for the XFProject paths |
 
 ## Code
 
@@ -62,5 +64,7 @@ Last updated: 2026-12-18
 ## Decisions
 
 - 2026-12-18: the 9.4 reference assembly package stays in the csproj.
+- 2026-12-18: the GitHub repo must be SHA-1; a SHA-256 repo rejected the push and
+  was recreated.
 - 2026-12-18: the Run button executes the DM sequence directly with the combo
   values as arguments, as MasterDrilling does.
