@@ -1,0 +1,22 @@
+<XFProjectFile>
+    <itemName>btn_SftpTestConn_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="btn_SftpTestConn_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="Test Connection" toolTip="" componentType="Button" templateParameterValues="" brText1="" brText2="" boundParameterName="" paramValueForButtonClick="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="ExecuteDashboardExtenderBusinessRule" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+    <displayFormat>BackgroundColor = #FF5564FF, Bold = True, FontSize = 16, Height = 40, HorizontalAlignment = Left, HoverColor = #FFB6BDFF, RoundedBorders = True, TextColor = White, Width = 160</displayFormat>
+    <selectionChangedTaskArgs>{WSMU}{SftpTestConnection}{}</selectionChangedTaskArgs>
+    <dashboardsToRedraw>3000_Sftp_TestConn_FABINT</dashboardsToRedraw>
+    <dashboardsToShow>3200_Sftp_TestConn_Results_FABINT</dashboardsToShow>
+    <componentDefinition>
+        <XFButtonDefinition ButtonType="Standard">
+            <ImageFileSourceType>Unknown</ImageFileSourceType>
+            <ImageUrlOrFullFileName />
+            <PageNumber />
+            <ExcelSheet />
+            <ExcelNamedRange />
+        </XFButtonDefinition>
+    </componentDefinition>
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

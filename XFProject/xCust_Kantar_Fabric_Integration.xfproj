@@ -1,0 +1,5 @@
+<xfProject topFolderPath="" defaultZipFileName="xCust_Kantar_Fabric_Integration.zip">
+  <projectItems>
+    <projectItem projectItemType="DashboardWorkspace" folderPath="" workspace="xCust_Kantar_Fabric_Integration" name="xCust_Kantar_Fabric_Integration" includeDescendants="true" />
+  </projectItems>
+</xfProject>

@@ -1,0 +1,31 @@
+<XFProjectFile>
+    <itemName>1100_ConfigSelector_FABINT</itemName>
+    <projectItemType>Dashboard</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboard name="1100_ConfigSelector_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" dashboardGroup="Solution Config (INT)" description="" pageCaption="" dashboardType="Unknown" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+    <literalParameterValues>TitleName=API, , SettingsType=Config</literalParameterValues>
+    <DashboardDefinition>
+        <ShowTitle>true</ShowTitle>
+        <Notes />
+        <DynamicDashboardDefinition>
+            <ComponentTemplateRepeatItems />
+        </DynamicDashboardDefinition>
+        <CustomControlDbrdDefinition RequiredInputParameters="" />
+        <GridLayoutDefinition>
+            <ColumnDefinitions>
+                <ColumnDefinition ColumnType="Component" Width="*" />
+            </ColumnDefinitions>
+            <RowDefinitions>
+                <RowDefinition RowType="Component" Height="*" />
+                <RowDefinition RowType="Component" Height="*" />
+            </RowDefinitions>
+        </GridLayoutDefinition>
+        <ScrollPosition>Default</ScrollPosition>
+    </DashboardDefinition>
+    <componentMembers>
+        <componentMember name="lbl_SettingsTitle_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="cbx_IntegationInstance_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+    </componentMembers>
+</dashboard>]]></content>
+</XFProjectFile>

@@ -1,0 +1,11 @@
+<XFProjectFile>
+    <itemName>lbl_ActiveInstance_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="lbl_ActiveInstance_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="Active Instance: XFBR(WSMU,GetActiveInstanceName)" toolTip="" componentType="Label" templateParameterValues="" brText1="" brText2="">
+    <displayFormat>Height = 40, LabelBold = True, LabelFontSize = 16, VerticalAlignment = Top</displayFormat>
+    <componentDefinition />
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

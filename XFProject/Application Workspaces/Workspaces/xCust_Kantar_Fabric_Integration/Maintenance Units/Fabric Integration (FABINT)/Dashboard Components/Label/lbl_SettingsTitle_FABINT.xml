@@ -1,0 +1,11 @@
+<XFProjectFile>
+    <itemName>lbl_SettingsTitle_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="lbl_SettingsTitle_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="|!TitleName!| Settings" toolTip="" componentType="Label" templateParameterValues="" brText1="" brText2="">
+    <displayFormat>LabelBold = True, LabelFontSize = 18, VerticalAlignment = Top</displayFormat>
+    <componentDefinition />
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

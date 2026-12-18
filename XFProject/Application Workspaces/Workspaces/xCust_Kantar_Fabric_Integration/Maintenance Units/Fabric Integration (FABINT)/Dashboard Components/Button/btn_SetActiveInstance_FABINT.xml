@@ -1,0 +1,21 @@
+<XFProjectFile>
+    <itemName>btn_SetActiveInstance_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="btn_SetActiveInstance_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="Set Active Instance" toolTip="" componentType="Button" templateParameterValues="" brText1="" brText2="" boundParameterName="" paramValueForButtonClick="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="ExecuteDashboardExtenderBusinessRule" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+    <displayFormat>BackgroundColor = #FF5564FF, Bold = True, FontSize = 16, Height = 40, HorizontalAlignment = Left, HoverColor = #FFB6BDFF, RoundedBorders = True, TextColor = White, Width = 160</displayFormat>
+    <selectionChangedTaskArgs>{WSMU}{SetActiveInstance}{}</selectionChangedTaskArgs>
+    <dashboardsToRedraw>2000_SetActiveInstance_FABINT</dashboardsToRedraw>
+    <componentDefinition>
+        <XFButtonDefinition ButtonType="Standard">
+            <ImageFileSourceType>Unknown</ImageFileSourceType>
+            <ImageUrlOrFullFileName />
+            <PageNumber />
+            <ExcelSheet />
+            <ExcelNamedRange />
+        </XFButtonDefinition>
+    </componentDefinition>
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

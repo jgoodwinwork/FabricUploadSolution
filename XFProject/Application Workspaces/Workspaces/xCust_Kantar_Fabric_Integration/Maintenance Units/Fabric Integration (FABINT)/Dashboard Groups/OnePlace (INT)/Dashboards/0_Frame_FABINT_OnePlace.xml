@@ -1,0 +1,25 @@
+<XFProjectFile>
+    <itemName>0_Frame_FABINT_OnePlace</itemName>
+    <projectItemType>Dashboard</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboard name="0_Frame_FABINT_OnePlace" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" dashboardGroup="OnePlace (INT)" description="Fabric Integration Administration" pageCaption="" dashboardType="TopLevelWithoutParameterPrompts" layoutType="Uniform" isInitiallyVisible="true" loadDashboardTaskType="ExecuteDashboardExtenderBROnce">
+    <loadDashboardTaskArgs>{WSMU}{OnloadAdministration}{}</loadDashboardTaskArgs>
+    <DashboardDefinition>
+        <ShowTitle>true</ShowTitle>
+        <Notes />
+        <DynamicDashboardDefinition>
+            <ComponentTemplateRepeatItems />
+        </DynamicDashboardDefinition>
+        <CustomControlDbrdDefinition RequiredInputParameters="" />
+        <GridLayoutDefinition>
+            <ColumnDefinitions />
+            <RowDefinitions />
+        </GridLayoutDefinition>
+        <ScrollPosition>Default</ScrollPosition>
+    </DashboardDefinition>
+    <componentMembers>
+        <componentMember name="Embedded 0_Frame_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+    </componentMembers>
+</dashboard>]]></content>
+</XFProjectFile>

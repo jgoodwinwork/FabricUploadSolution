@@ -1,0 +1,7 @@
+<XFProjectFile>
+    <itemName>Automation</itemName>
+    <projectItemType>DataManagementGroup</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dataManagementGroup name="Automation" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" accessGroup="Everyone" maintenanceGroup="Everyone" />]]></content>
+</XFProjectFile>

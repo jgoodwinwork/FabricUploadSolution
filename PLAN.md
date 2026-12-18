@@ -1,0 +1,209 @@
+# KantarFabric — Plan
+
+## 1. Goal
+
+KantarFabric uploads to Microsoft Fabric (OneLake) from OneStream in two ways:
+
+- **File upload:** an existing file from the OneStream file share.
+- **Data extract:** `BRApi.Import.Data.FdxExecuteDataUnit` into a DataTable, then
+  a DataFrame, then parquet, streamed to OneLake.
+
+It works today but is a POC-era build in an older style: Global, Debug and Config
+instances, an active-instance selector, Newtonsoft, an older RestClient and
+hard-coded FDX settings. The aim is to bring it in line with MasterDrilling and
+BankSFTP **without rewriting what works**, add a Data Extract page (Scenario and
+Time into the DM step) and a OneLake Files page, and hand it over through
+GitHub with an XF Project for rebuilding the workspace.
+
+**This is built from my existing code.** Every file below names the project it
+comes from. Stay close to it. Any idea, improvement or deviation is put to me
+first, before any code is written.
+
+---
+
+## 2. Structure
+
+Application `Integration`, workspace `xCust_Kantar_Fabric_Integration` (namespace
+prefix `Fabric`), maintenance units `Code (FABINT)` and
+`Fabric Integration (FABINT)`, assembly `IntCode`. The local folder is the
+source of truth; `Export\` is an older UI export kept for reference.
+
+The file list is a ceiling. Nothing is added without my approval.
+
+| File | Source |
+|---|---|
+| `Constants/SolutionSettings.cs` | MasterDrilling layout. Global/Debug instance, `ParamFlag`, `SettingsType`, active-instance and key-name settings and the hard-coded FDX members removed. DM step names, log process names and file name parts added |
+| `Constants/ConfigConstants.cs` | MasterDrilling layout: OAuth and `DATA_URL` keys, `FDX_*` keys, `DEBUG_PROCESS_FILE_UPLOAD` / `DEBUG_PROCESS_DATA_EXPORT`, `ApiRequiredKeys`, `FdxRequiredKeys`, `SecretKeys`, `BooleanKeys` |
+| `Constants/LogMessages.cs` | Kept; messages adjusted per step |
+| `Configuration/IntegrationConfig.cs` | MasterDrilling (`System.Text.Json`). Debug, global and instance-name methods removed |
+| `Enums/ProcessType.cs` | MasterDrilling: `FileUpload = 1`, `DataExport = 2`. Replaces `Configuration/ConfigEnums.cs` |
+| `Extensions/DataTableExtensions.cs` | MasterDrilling `ToDataTable<T>` only (needed to drop Newtonsoft) |
+| `Helpers/SimpleLogger.cs` | MasterDrilling (`SetDebug`, `LogFatal`) |
+| `Helpers/HelperMethods.cs` | Kept, trimmed to the members used: `GetParameterNameWithCode`, `GetBoolOrDefault`, secrets, parameters, `ValidateKeysExist`, `GetGroupsAdminFolder`, `GetScenarioType`. `IsValidJson` and the active-instance helpers removed |
+| `REST/RestClient.cs` | MasterDrilling structure: constructor checks, retries that also catch `HttpRequestException` / `TaskCanceledException`, `RestClientException`. `GetAccessToken` kept. `UploadFileStream` becomes `UploadStream(Stream, url)`. List-paths GET added for the Files page |
+| `REST/RestClientException.cs` | MasterDrilling |
+| `Processes/Automation.cs` | Split into `FileUpload()` and `DataExport()` with a shared private upload. Config read per instance. Second constructor `(si, workspaceId)` and `ListOneLakeFiles()` for the Files page (BankSFTP `SftpProcesses` pattern) |
+| `Dashboards/Components/ComponentController.cs` | MasterDrilling. `SetActiveInstance` removed |
+| `Dashboards/DynamicGrids/ConfigGrid.cs` | MasterDrilling |
+| `Dashboards/DynamicGrids/GridValidation.cs` | MasterDrilling, plus the FDX member checks in section 3 |
+| `Dashboards/XFBR/XFBRController.cs` | `GetActiveInstanceName` replaced by the OneLake folder label (BankSFTP `GetDownloadDir`) |
+| `DataAdapters/NavigationMenuAdapter.cs` | MasterDrilling |
+| `ServiceFactory/ServiceFactory.cs` | MasterDrilling |
+| `ServiceFactory/FactoryServices/ComponentService.cs` | MasterDrilling; `SetActiveInstance` route removed |
+| `ServiceFactory/FactoryServices/DashboardService.cs` | MasterDrilling |
+| `ServiceFactory/FactoryServices/DataSetService.cs` | MasterDrilling, plus the `ListOneLakeFiles` route (BankSFTP) |
+| `ServiceFactory/FactoryServices/DMStepService.cs` | MasterDrilling switch on the two step names |
+| `ServiceFactory/FactoryServices/DynamicGridService.cs` | MasterDrilling |
+| `ServiceFactory/FactoryServices/XFBRService.cs` | The OneLake folder label route |
+
+`KantarFabric.csproj` keeps the `OneStream.Platform.ReferenceAssemblies` 9.4
+package. `Newtonsoft.Json` is removed, and `Parquet.Net` too if confirmed
+unused.
+
+### Dashboard objects (XF Project, `Fabric Integration (FABINT)`)
+
+- **Remove:** the Debug and Global settings pages, Set Active Instance,
+  `btn_SftpTestConn_FABINT`, and the `IntegrationActiveInstance`,
+  `IntegrationKeyName` and `ParamFlag` parameters.
+- **Keep:** the config page and its `IntegrationInstance_FABINT` combo
+  (Upload = 1, Data Extract = 2), so both instances can be edited.
+- **Add:** the Data Extract and OneLake Files pages and their nav items.
+- **Seed JSON:** the 8888 debug key moves to instance 1, the instance 2 keys are
+  added and the trailing `{}` is removed.
+
+---
+
+## 3. Configuration split
+
+The `ProcessType` value is the instance number. There is no active instance and
+no Global (9999) or Debug (8888) instance.
+
+| Instance | Keys |
+|---|---|
+| 1 `FileUpload` | OAuth keys, `DATA_URL`, its debug key |
+| 2 `DataExport` | Cube, entity filter, consolidation member, view member, data filter, its debug key |
+
+The data extract reads instance 1 for the connection and instance 2 for FDX.
+Parallel count, remove no data, file prefix and timestamp format stay in
+`SolutionSettings`. Secrets stay in Cloud Administration Tools; the grid holds
+secret names only.
+
+### Grid validation (on save)
+
+- Boolean and secret keys, as MasterDrilling.
+- **Instance 2:** consolidation and view members with MasterDrilling's
+  `BRApi.Finance.Members.GetMember` call; a cube check (BRApi to be supplied); an
+  entity filter check (approach to agree, since it is a member filter such as
+  `E#KLWWT.Base`). The data filter is not validated unless agreed.
+
+---
+
+## 4. File upload flow
+
+Unchanged in behaviour. The DM step passes `Filename`, read from
+Groups/Administrators, and the file is sent with `UploadStream` using a
+`FileStream`.
+
+---
+
+## 5. Data extract flow
+
+1. The DM step receives `Scenario` and `Time` as name-value pairs.
+2. FDX runs with the instance 2 settings and the Scenario and Time passed in.
+3. DataTable → DataFrame → parquet stream. The DataTable and DataFrame are
+   released before the upload.
+4. The parquet stream goes straight to OneLake, with no temporary file.
+   Create, append and flush each retry; the stream is rewound for a retried
+   append.
+
+Volumes: up to ~8M rows × ~20 columns, ~46 MB parquet.
+
+### File name
+
+`onestream2-d-<yyyyMMdd>-facts_<Scenario>_<Time>-<yyyyMMdd_HHmmss>.parquet`
+
+`onestream2-d` is fixed text. Both dates come from one UTC run time. Scenario
+and Time are used as passed in, without `S#` / `T#`. Time is always one value,
+a single member (`2026M1`) or one member filter (`2026.Base`), never a list.
+
+---
+
+## 6. Dashboard pages
+
+- **Data Extract:** Scenario combo, Time combo and a Run button, laid out like
+  the MasterDrilling automation page (Scenario combo in place of the label; Top
+  Profile and Import labels dropped). The Run button executes the DM sequence
+  directly, passing the combos as `{<sequence>}{Scenario=|!<param>!|,Time=|!<param>!|}`,
+  as MasterDrilling's `btn_Workflow_Import_INT` does.
+- **OneLake Files:** like BankSFTP's Files page. Lists the `DATA_URL` folder,
+  files only, no recursion: Name / Size (KB) / Last Modified. List only.
+
+---
+
+## 7. Project setup and deployment
+
+- `.osignore` keeps `XFProject/` and `Export/` out of the assembly; the csproj
+  has `<Compile Remove="XFProject\**" />`.
+- `XFProject\xCust_Kantar_Fabric_Integration.xfproj` extracts the whole
+  workspace. Re-extract at the end of the build.
+- GitHub: private repo `jgoodwinwork/FabricUploadSolution`, branch `main`.
+
+### Pushing during the build
+
+Never push without my confirmation. Before every push, assert the server and
+application (`Integration`) and abort on mismatch. `validate` and
+`preview-push .` first.
+
+### Testing
+
+Nothing that uploads to or lists Fabric is run by Claude. I run those tests;
+each test step says what to run and what to check.
+
+---
+
+## 8. Build order
+
+**Setup:**
+
+1. CLAUDE.md fixes.
+2. `.gitignore`, `.osignore`, csproj exclude.
+3. osmap to the server names.
+4. Connect, `validate`, `preview-push .`.
+5. XF Project extract; MasterDrilling scratch extract for the automation page.
+6. PLAN.md, PROGRESS.md, README.md.
+7. Git: `git init`, first commit, repo created, remote added, push.
+
+**Code (one file per turn, test after each group):**
+
+8. `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType` (remove
+   `ConfigEnums`).
+9. `SimpleLogger`, `HelperMethods`.
+10. `DataTableExtensions`, `IntegrationConfig`, `ConfigGrid`, `GridValidation`,
+    `ComponentController` / `ComponentService`, `XFBRController` /
+    `XFBRService`. Dashboard objects: remove the old pages and parameters,
+    re-seed the JSON. **Test the grid** for both instances.
+11. `RestClientException`, `RestClient`.
+12. `Automation` (file upload, then data export), `DMStepService`, DM steps
+    and sequences. **Test** the file upload, then the extract from a sequence.
+13. Data Extract page. **Test** from the dashboard.
+14. List-paths in `RestClient`, `Automation.ListOneLakeFiles`, the
+    `DataSetService` route and the Files page. **Test.**
+15. Remove Newtonsoft (and Parquet.Net if unused), remove every `TEMP-TEST`,
+    re-extract the XF Project, update README and PROGRESS, commit.
+
+### Temporary test code
+
+Anything temporary is marked `TEMP-TEST` and removed in step 15. Planned: a
+check of `GetParquetStreamAsync`'s stream type and whether it can seek
+(step 11).
+
+---
+
+## 9. Open items
+
+- How the Scenario and Time combos are populated (possibly member filters).
+- `FDX_*` key names.
+- FDX grid validation: the cube check BRApi, the entity filter approach, and
+  whether the data filter is checked.
+- Housekeeping: `.github/copilot-instructions.md`, `KantarTester` in the
+  `.sln`, Parquet.Net.

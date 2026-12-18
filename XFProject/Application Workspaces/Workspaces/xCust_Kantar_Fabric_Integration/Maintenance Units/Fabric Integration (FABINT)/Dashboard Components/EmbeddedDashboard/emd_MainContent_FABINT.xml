@@ -1,0 +1,10 @@
+<XFProjectFile>
+    <itemName>emd_MainContent_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="emd_MainContent_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="Main Content Page" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="|!MainContentPage_FABINT!|" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+    <componentDefinition />
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

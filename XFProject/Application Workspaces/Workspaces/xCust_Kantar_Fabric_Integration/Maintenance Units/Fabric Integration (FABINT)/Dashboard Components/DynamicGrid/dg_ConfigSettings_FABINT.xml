@@ -1,0 +1,40 @@
+<XFProjectFile>
+    <itemName>dg_ConfigSettings_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="dg_ConfigSettings_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description=" " xfText="" toolTip="" componentType="DynamicGrid" templateParameterValues="" brText1="" brText2="" boundParameterName="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="NoAction" selectionChangedNavigationType="NoAction">
+    <componentDefinition>
+        <XFDynamicGridDefinition>
+            <FilterMode>Popup</FilterMode>
+            <DefaultForColumnsAreVisible>true</DefaultForColumnsAreVisible>
+            <DefaultForAllowColumnUpdates>true</DefaultForAllowColumnUpdates>
+            <ShowTitleHeader>true</ShowTitleHeader>
+            <ShowTitle>true</ShowTitle>
+            <ShowColumnSettingsButton>false</ShowColumnSettingsButton>
+            <ShowDeselectAllButton>false</ShowDeselectAllButton>
+            <ShowDataManipulationButtons>true</ShowDataManipulationButtons>
+            <ShowAddRowButton>true</ShowAddRowButton>
+            <ShowRemoveRowButton>false</ShowRemoveRowButton>
+            <ShowCancelButton>true</ShowCancelButton>
+            <ShowSaveButton>true</ShowSaveButton>
+            <ProcessSelectionChangedForInserts>false</ProcessSelectionChangedForInserts>
+            <AllowInserts>true</AllowInserts>
+            <AllowDeletes>false</AllowDeletes>
+            <RetainTableColumnOrder>true</RetainTableColumnOrder>
+            <ReadOnlyTextColor>
+                <Name />
+                <Value>16777215</Value>
+            </ReadOnlyTextColor>
+            <ColumnNameForBoundParameter />
+            <DefaultForShowSearch>false</DefaultForShowSearch>
+            <AllowMultiselect>false</AllowMultiselect>
+            <RowsPerPage>100</RowsPerPage>
+            <SaveState>false</SaveState>
+            <VarySaveStateBy>Unknown</VarySaveStateBy>
+            <DynamicGridFormat />
+        </XFDynamicGridDefinition>
+    </componentDefinition>
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

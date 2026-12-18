@@ -1,0 +1,17 @@
+<XFProjectFile>
+    <itemName>txtb_Process_Log_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="txtb_Process_Log_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="|!LogMessage!|" toolTip="" componentType="TextBox" templateParameterValues="" brText1="" brText2="" boundParameterName="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="NoAction" selectionChangedNavigationType="NoAction">
+    <displayFormat>Bold = True, BorderThickness = 0, HorizontalAlignment = Left, IsReadOnly = True, LabelBold = True, LabelFontFamily = [Cascadia Code], LabelFontSize = 14, LabelPosition = Left, LabelTextColor = DarkBlue, VerticalAlignment = Top</displayFormat>
+    <componentDefinition>
+        <XFTextBoxDefinition>
+            <AllowRichText>false</AllowRichText>
+            <EnableSpellCheck>false</EnableSpellCheck>
+            <Multiline>true</Multiline>
+        </XFTextBoxDefinition>
+    </componentDefinition>
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

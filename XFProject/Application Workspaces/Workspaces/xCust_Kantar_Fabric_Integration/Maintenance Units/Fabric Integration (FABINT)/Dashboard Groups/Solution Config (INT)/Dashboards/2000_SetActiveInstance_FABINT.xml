@@ -1,0 +1,35 @@
+<XFProjectFile>
+    <itemName>2000_SetActiveInstance_FABINT</itemName>
+    <projectItemType>Dashboard</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboard name="2000_SetActiveInstance_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" dashboardGroup="Solution Config (INT)" description="" pageCaption="Set Active Instance" dashboardType="Unknown" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+    <displayFormat>BorderPaddingTop = 10</displayFormat>
+    <DashboardDefinition>
+        <ShowTitle>true</ShowTitle>
+        <Notes />
+        <DynamicDashboardDefinition>
+            <ComponentTemplateRepeatItems />
+        </DynamicDashboardDefinition>
+        <CustomControlDbrdDefinition RequiredInputParameters="" />
+        <GridLayoutDefinition>
+            <ColumnDefinitions>
+                <ColumnDefinition ColumnType="Component" Width="*" />
+            </ColumnDefinitions>
+            <RowDefinitions>
+                <RowDefinition RowType="Component" Height="40" />
+                <RowDefinition RowType="Component" Height="40" />
+                <RowDefinition RowType="Component" Height="40" />
+                <RowDefinition RowType="Component" Height="60" />
+            </RowDefinitions>
+        </GridLayoutDefinition>
+        <ScrollPosition>Default</ScrollPosition>
+    </DashboardDefinition>
+    <componentMembers>
+        <componentMember name="lbl_ActiveInstanceTitle_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="lbl_ActiveInstance_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="cbx_IntegationInstance_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="btn_SetActiveInstance_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+    </componentMembers>
+</dashboard>]]></content>
+</XFProjectFile>

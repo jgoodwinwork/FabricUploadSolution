@@ -1,0 +1,26 @@
+<XFProjectFile>
+    <itemName>ParamFlag_FABINT</itemName>
+    <projectItemType>DashboardParameter</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<parameter name="ParamFlag_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="True/False Settings ( Don't Change Values )" userPrompt="" parameterType="DelimitedList" sortOrder="0">
+    <defaultValue>False</defaultValue>
+    <resultFormatStringType>Default</resultFormatStringType>
+    <resultCustomFormatString></resultCustomFormatString>
+    <parameterCommandType>Unknown</parameterCommandType>
+    <sqlQuery></sqlQuery>
+    <dbLocation>Application</dbLocation>
+    <externalDBConnName></externalDBConnName>
+    <methodType>Unknown</methodType>
+    <methodQuery></methodQuery>
+    <resultsTableName></resultsTableName>
+    <displayMember></displayMember>
+    <valueMember></valueMember>
+    <displayItems>Yes, No</displayItems>
+    <valueItems>true,false</valueItems>
+    <cubeName></cubeName>
+    <dimType></dimType>
+    <dimName></dimName>
+    <memberFilter></memberFilter>
+</parameter>]]></content>
+</XFProjectFile>

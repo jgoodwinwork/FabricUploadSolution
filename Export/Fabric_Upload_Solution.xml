@@ -1,0 +1,3029 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<OneStreamXF version="9.4.0.18819">
+    <applicationWorkspacesRoot>
+        <workspaces>
+            <workspace name="xCust_Kantar_Fabric_Integration" description="" notes="" accessGroup="Everyone" maintenanceGroup="Everyone" isShareableWorkspace="true" sharedWorkspaceNames="" companyName="" versionNum="" author="" namespacePrefix="Fabric" importsNamespace1="" importsNamespace2="" importsNamespace3="" importsNamespace4="" importsNamespace5="" importsNamespace6="" importsNamespace7="" importsNamespace8="" wsAssemblyService="IntCode.ServiceFactory" text1="" text2="" text3="" text4="" text5="" text6="" text7="" text8="">
+                <WorkspaceDefinition>
+                    <SubstitutionVariableItems />
+                </WorkspaceDefinition>
+                <maintenanceUnits>
+                    <maintenanceUnit name="Code (FABINT)" description="" accessGroup="Everyone" maintenanceGroup="Everyone" wsAssemblyService="" category="">
+                        <fileResources />
+                        <stringResources />
+                        <parameters />
+                        <adapters />
+                        <components />
+                        <dashboardGroups />
+                        <workspaceAssemblies>
+                            <workspaceAssembly name="IntCode" description="" compilerLanguage="CSharp">
+                                <dependencies />
+                                <files>
+                                    <folder name="Configuration">
+                                        <file name="ConfigEnums.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	// enums relating to configuration
+	
+	// process type
+	public enum ProcessType { FileUpload, DataExport }
+
+	// configuration type
+	public enum SettingsType { Config, Debug, Global }
+}
+]]></sourceCode>
+                                        </file>
+                                        <file name="IntegrationConfig.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives
+using Microsoft.CSharp;
+//using System.Text.Json;
+using Newtonsoft.Json;
+using OneStream.Finance.Database;
+using OneStream.Finance.Engine;
+using OneStream.Shared.Common;
+using OneStream.Shared.Database;
+using OneStream.Shared.Engine;
+using OneStream.Shared.Wcf;
+using OneStream.Stage.Database;
+using OneStream.Stage.Engine;
+using OneStreamWorkspacesApi;
+using OneStreamWorkspacesApi.V800;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	// integration configuration setting 
+	// used for JSON serializing in dynamic grid
+	public record IntegrationConfig
+	{
+		public int Instance { get; set; }
+		public string KeyName { get; set; }
+		public string KeyValue { get; set; }
+		public string Description { get; set; }
+
+		// constructor
+		public IntegrationConfig(int instance, string keyName, string keyValue, string description)
+		{
+			Instance = instance;
+			KeyName = keyName;
+			KeyValue = keyValue;
+			Description = description;
+		}
+
+        #region convert json to list of integration config
+        public static List<IntegrationConfig> FromJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                throw new ArgumentException("JSON input cannot be null or empty.", nameof(json));
+
+            try
+            {
+                var configs = JsonConvert.DeserializeObject<List<IntegrationConfig>>(json);
+
+                if (configs is null)
+                    throw new JsonException("Deserialized list is null.");
+
+                return configs;
+            }
+            catch (JsonException ex)
+            {
+                throw new JsonException("Invalid JSON or structure for List<IntegrationConfig>.", ex);
+            }
+        }
+        #endregion
+
+        #region convert json to list of integration config by instance number
+        public static List<IntegrationConfig> GetByInstance(string json, int instance)
+        {
+            // convert json string in list of IntegrationConfig
+            var configs = FromJson(json); // throws if JSON is invalid
+
+            // return list where passed in instance matches
+            return configs.Where(c => c.Instance == instance).ToList();
+        }
+        #endregion
+
+        #region convert json to DataTable by instance number
+        public static DataTable GetDataTableByInstance(string json, int instance)
+        {
+            // First filter the JSON using your existing method
+            var filtered = GetByInstance(json, instance);
+
+            // Convert filtered list back to JSON
+            string filteredJson = JsonConvert.SerializeObject(filtered);
+
+            // Convert JSON => DataTable
+            return JsonConvert.DeserializeObject<DataTable>(filteredJson);
+        }
+        #endregion
+
+        #region convert json to Dictionary by instance number
+
+        // pass in session info instance, workspace id, parameter name
+        public static Dictionary<string, string> GetKeyValueDictionaryByInstance(SessionInfo si, int instance, Guid workspaceId, string parameter)
+        {
+            // Get parameter with json and convert to KeyName and KeyValue to dictionary
+            return GetKeyValueDictionaryByInstance(HelperMethods.GetParameter(si, workspaceId, parameter),instance);
+        }
+
+        // pass in JSON and instance
+        public static Dictionary<string, string> GetKeyValueDictionaryByInstance(string json, int instance)
+        {
+            // Get only the configs for the given instance
+            var configs = GetByInstance(json, instance);
+
+            // Convert to dictionary: KeyName → KeyValue
+            return configs.Where(c => !string.IsNullOrWhiteSpace(c.KeyName)).ToDictionary(c => c.KeyName, c => c.KeyValue);
+        }
+
+        #endregion
+
+
+        #region get configuration from instance number
+        public static Dictionary<string, string> GetConfigurationByInstance(SessionInfo si, Guid workspaceId, int instance)
+        {
+            return GetKeyValueDictionaryByInstance(si, instance, workspaceId, HelperMethods.GetParameterName(SolutionSettings.ParamConfigData));
+        }
+        #endregion
+
+        #region get instance name from number
+        public static string GetInstanceNameFromNumber(SessionInfo si, Guid workspaceId, int instance)
+        {
+
+            return HelperMethods.GetParamterDisplayItemFromValue(si,
+                HelperMethods.GetParameterName(SolutionSettings.ParamInstances),
+                instance.ToString(), workspaceId);
+
+        }
+        #endregion
+
+        #region get instance number from name
+        public static int GetInstanceNumberFromName(SessionInfo si, Guid workspaceId, string instanceName)
+        {
+            // get instances parameter value based on name
+            var value = HelperMethods.GetParamterValueFromDisplayItem(
+                si,
+                HelperMethods.GetParameterName(SolutionSettings.ParamInstances),
+                instanceName,
+                workspaceId);
+
+            if (!int.TryParse(value, out int instanceNumber))
+            {
+                throw new ArgumentException($"Instance '{instanceName}' must map to a valid integer.");
+            }
+
+            return instanceNumber;
+        }
+        #endregion
+
+        #region get debug settings
+        public static Dictionary<string, string> GetDebugSettings(SessionInfo si, Guid workspaceId)
+        {
+            return GetConfigurationByInstance(si, workspaceId, int.Parse(SolutionSettings.DebugInstance));
+        }
+        #endregion
+
+        #region get global settings
+        public static Dictionary<string, string> GetGlobalSettings(SessionInfo si, Guid workspaceId)
+        {
+            return GetConfigurationByInstance(si, workspaceId, int.Parse(SolutionSettings.GlobalInstance));
+        }
+        #endregion
+
+        #region get debug and global setting
+        public static Dictionary<string, string> GetDebugAndGlobalSettings(SessionInfo si, Guid workspaceId)
+        {
+            // get debug settings
+            var debugSettings = GetDebugSettings(si, workspaceId);
+
+            // get global settings
+            var globalSettings = GetGlobalSettings(si, workspaceId);
+
+            // combine debug and global settings
+            return globalSettings.Concat(debugSettings)
+                                .GroupBy(kv => kv.Key)
+                                .ToDictionary(g => g.Key, g => g.First().Value);
+        }
+        #endregion
+
+    }
+}
+]]></sourceCode>
+                                        </file>
+                                    </folder>
+                                    <folder name="Constants">
+                                        <file name="ConfigConstants.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Microsoft.CSharp;
+using OneStream.Finance.Database;
+using OneStream.Finance.Engine;
+using OneStream.Shared.Common;
+using OneStream.Shared.Database;
+using OneStream.Shared.Engine;
+using OneStream.Shared.Wcf;
+using OneStream.Stage.Database;
+using OneStream.Stage.Engine;
+using OneStreamWorkspacesApi;
+using OneStreamWorkspacesApi.V800;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class ConfigConstants
+	{
+        // Constants relating to API 
+
+        // constant values will be used in dynamic grid
+        // and when referencing them
+
+        public const string OAuthTokenUrl = "OAUTH_TOKEN_URL";
+        public const string OAuthClientId = "OAUTH_CLIENT_ID";
+        public const string OAuthClientSecret = "OAUTH_CLIENT_SECRET";
+        public const string OAuthScope = "OAUTH_SCOPE";
+        public const string OAuthGrantType = "OAUTH_GRANT_TYPE";
+        public const string DataUrl = "DATA_URL";
+
+        #region API required keys
+        // required keys which will be used in validation
+        public static readonly string[] ApiRequiredKeys =
+        {
+	        OAuthTokenUrl,
+	        OAuthClientId,
+	        OAuthClientSecret,
+	        OAuthScope,
+	        OAuthGrantType,
+	        DataUrl
+    	};
+        #endregion
+
+        #region secret keys in key vault
+        public static readonly string[] SecretKeys =
+        {
+            OAuthClientSecret
+        };
+        #endregion
+
+
+        // debug file upload
+        public const string DebugFileUpload = "DEBUG_PROCESS_FILE_UPLOAD";
+    }
+}
+]]></sourceCode>
+                                        </file>
+                                        <file name="LogMessages.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Microsoft.CSharp;
+using OneStream.Finance.Database;
+using OneStream.Finance.Engine;
+using OneStream.Shared.Common;
+using OneStream.Shared.Database;
+using OneStream.Shared.Engine;
+using OneStream.Shared.Wcf;
+using OneStream.Stage.Database;
+using OneStream.Stage.Engine;
+using OneStreamWorkspacesApi;
+using OneStreamWorkspacesApi.V800;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    public class LogMessages
+    {
+
+        // Class for common messages that written to output fatal/debug logs
+
+        // general
+        public static readonly string ProcessStarted = "Process Started (log entries in UTC)";
+        public static readonly string ProcessComplete = "Process completed";
+        public static readonly string ValidateParams = "Validating supplied parameters";
+        public static readonly string ParameterMissing = "Parameter '{0}' was not supplied from Task Scheduler/Data Management";
+        public static readonly string GetSecret = "Retrieving {0} Secret from CAT (key vault). SecretName: {1}";
+        public static readonly string SecretRetrieved = "Secret Retrieved";
+        public static readonly string SuppliedParameter = "Supplied parameter {0}: {1}";
+        public static readonly string FileNotFound = "File '{0}' not found";
+        public static readonly string GetApiConfig = "Retrieving and validating API configuration";
+        public static readonly string CreateExportFile = "Creating data export file";
+
+        public static readonly string Instance = "Instance name : {0}";
+
+        // auth
+        public static readonly string GetAccessToken = "Retrieving access token.{0}URL: {1}";
+        public static readonly string RetrievedAccessToken = "Access token retrieved";
+
+        // rest
+        public static readonly string FileToUpload = "File '{0}' will be uploaded";
+        public static readonly string UploadingFile = "Uploading file: {0}";
+        public static readonly string FileUploaded = "File has been uploaded";
+
+        // FDX
+        public const string LogFdxDetails = "Executing FDX Data Unit function with:\nCube: {0}\nEntity Filter: {1}\nCons: {2}\nScenario Filter: {3}\nTime Filter: {4}\nView: {5}\nData Filter: {6}";
+        public const string LogFdxNoData = "FDX returned no results";
+        public const string LogFdxDataRows = "FDX returned {0} rows of data";
+    }
+}
+]]></sourceCode>
+                                        </file>
+                                        <file name="SolutionSettings.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[using OneStream.Shared.Common;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    // setting variables for the solution
+    public class SolutionSettings
+    {
+
+        // Solution Code
+        public const string SolutionCode = "FABINT";
+
+        // Solution workspace namespace
+        public const string WorkspaceNamespace = "Fabric";
+
+
+        // ------------------------------------ POC2 (Option 3) ---------------------------------------
+
+        // filename prefix
+        public const string ExportFilePrefix = "DataExportPOC_";
+
+        // timestamp for file
+        public const string ExportFileTimestamp = "yyyyMMdd_HHmmss";
+
+        // file type
+        public const string ExportFileType = ".parquet";
+
+        // ---------------------------------------- FDX -----------------------------------------------
+
+        // FDX values will be fixed for POC2
+
+        public const string FdxCubeName = "GROUP"; // Cube
+        public const string FdxEntityFilter = "E#KLWWT.Base"; // Entity filter
+        public const string FdxConsName = "USD"; // Consolidation member
+        public const string FdxViewName = "Periodic"; // View member
+        public const string FdxScenarioFilter = "S#ACTUAL_CY_BUDRate"; // Scenario filter
+        public const string FdxTimeFilter = "T#2026.Base";
+
+        public const string FdxFilter = "Amount <> 0 AND UD5 Not In ('TXM_UnMatched','TXM_Matched')";
+
+        public const bool FdxRemoveNoData = true; // remove no data should be set to true
+        public const int FdxParallelCount = 8; // number of parallel threads
+
+        // ------------------------------------  REST API ---------------------------------------------
+
+        // number of retries if request fails
+        public const int ApiMaxRetries = 5;
+
+        // delay in seconds between each retry of failure
+        public const int ApiWaitTime = 1;
+
+        // http timeout in minutes
+        public const int ApiTimeout = 10;
+
+        // list of http status codes which should be included in a retry attempt
+        public static readonly int[] RetryCodes = { 408, 429, 500, 502, 503, 504 };
+
+        // ----------------------------- Navigation Menu --------------------------------------
+
+        // width of navigation main menu
+        public static readonly int NavMainMenuWidth = 150;
+
+        // height of navigation main menu
+        public static readonly int NavMainMenuHeight = 28;
+
+        // width of navigation child menu
+        public static readonly int NavChildMenuWidth = 165;
+
+
+        // -------------------------- Components/Parameters ------------------------------------------
+
+        // global config settings instance
+        public const string GlobalInstance = "9999";
+
+        // debug/process config settings instance
+        public const string DebugInstance = "8888";
+
+        // administration menu name
+        public const string MenuTitleNameAdmin = "Manage";
+
+        // flag parameter yes/no true/false (in dynamic grid)
+        public const string ParamFlag = "ParamFlag";
+
+        // settings type => config, debug, global
+        public const string SettingsType = "SettingsType";
+
+        // will be suffixed with _ + solution code
+
+        // config dynamic grid
+        public const string DynamicGridConfig = "dg_ConfigSettings";
+
+        // active configuration instance
+        public const string ParamActiveInstance = "IntegrationActiveInstance";
+
+        // configuration instances
+        public const string ParamInstances = "IntegrationInstance";
+
+        // configuration date
+        public const string ParamConfigData = "IntegrationConfigData";
+
+        // key name parameter in dynamic grid
+        public const string ParamIntegrationKeyName = "IntegrationKeyName";
+
+        // navigation menu items
+        public const string ParamNavMenuItems = "NavigationMenuItems";
+
+        // navigation menu bound parameter
+        public const string ParamNavMenuBound = "Navigation_MenuSelection";
+
+        // main content page
+        public const string ParamMainContent = "MainContentPage";
+
+    }
+}
+]]></sourceCode>
+                                        </file>
+                                    </folder>
+                                    <folder name="Dashboards">
+                                        <folder name="Components">
+                                            <file name="ComponentController.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Unknown" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using System;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    public class ComponentController
+    {
+
+        #region fields/properties
+        private readonly SessionInfo si;
+        #endregion
+
+        #region contructor
+        public ComponentController(SessionInfo si)
+        {
+            this.si = si;
+        }
+        #endregion
+
+        #region change main page parameter in dashboard
+        public XFSelectionChangedTaskResult ChangeAdminPage(DashboardWorkspace workspace, DashboardExtenderArgs args)
+        {
+
+            // main content page parameter
+            string contentPage = HelperMethods.GetParameterName(SolutionSettings.ParamMainContent); 
+
+            var selectionChangedTaskResult = new XFSelectionChangedTaskResult();
+            selectionChangedTaskResult.ChangeCustomSubstVarsInDashboard = true;
+
+            // set content page
+            selectionChangedTaskResult.ModifiedCustomSubstVars[contentPage] = args.SelectionChangedTaskInfo.CustomSubstVars.XFGetValue(SolutionSettings.ParamNavMenuBound);
+            return selectionChangedTaskResult;
+
+        }
+        #endregion
+
+        #region set active instance parameter
+        public XFSelectionChangedTaskResult SetActiveInstance(DashboardWorkspace workspace, DashboardExtenderArgs args)
+        {
+            // active instance parameter
+            string activeInstanceParam = HelperMethods.GetParameterName(SolutionSettings.ParamActiveInstance);
+
+            // instances parameter
+            string instancesParam = HelperMethods.GetParameterName(SolutionSettings.ParamInstances);
+
+            // get active instance
+            string activeInstance = HelperMethods.GetParameter(si, workspace.WorkspaceID, activeInstanceParam);
+
+            // get selected instance to update to
+            string selectedInstance = args.SelectionChangedTaskInfo.CustomSubstVars.XFGetValue(instancesParam);
+
+            if (activeInstance == selectedInstance) return HelperMethods.CreateChangedTaskResult(isOk: false, stopRefresh: true, "Selected instance is same as active instance");
+
+            // update parameter to set active instance
+            HelperMethods.SetParameter(si, workspace.WorkspaceID, activeInstanceParam, selectedInstance);
+
+            return HelperMethods.CreateChangedTaskResult(isOk: true, stopRefresh: false, "Active instance has been updated");
+
+        }
+        #endregion
+    }
+}
+]]></sourceCode>
+                                            </file>
+                                        </folder>
+                                        <folder name="DynamicGrids">
+                                            <file name="ConfigGrid.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using Newtonsoft.Json;
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using OneStreamWorkspacesApi.V800;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using static OneStream.Shared.Wcf.BREventOperationType.DataQuality;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    public class ConfigGrid : IWsasDynamicGridV800
+	{
+		// integration configuration grid
+		
+        public XFDynamicGridGetDataResult GetDynamicGridData(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardDynamicGridArgs args)
+        {
+            try
+            {
+
+                // settings type
+                SettingsType settingType = HelperMethods.ParseEnum<SettingsType>(args.CustomSubstVars.XFGetValue(SolutionSettings.SettingsType));
+
+
+                // integration key name only currently required for integration settings
+                string integrationKeyName = settingType switch
+                {
+                    SettingsType.Config => HelperMethods.GetParameterName(SolutionSettings.ParamIntegrationKeyName),
+                    _ => string.Empty
+                };
+
+                // key value parameter, only currently for global settings
+                string valueParam = settingType switch
+                {
+                    SettingsType.Debug => HelperMethods.GetParameterName(SolutionSettings.ParamFlag),
+                    _ => string.Empty
+                };
+
+                // get instance, config is treated differently than debug and global which are fixed instance numbers
+                string activeInstance = settingType switch
+                {
+                    SettingsType.Config => args.CustomSubstVars.XFGetValue(HelperMethods.GetParameterName(SolutionSettings.ParamInstances)),
+                    SettingsType.Debug => SolutionSettings.DebugInstance,
+                    SettingsType.Global => SolutionSettings.GlobalInstance,
+                    _ => throw new ArgumentOutOfRangeException(nameof(settingType))
+                };
+
+                if (settingType == SettingsType.Config && (!int.TryParse(activeInstance, out _)))
+                    throw new ArgumentException($"Instance '{activeInstance}' is invalid. It must be a non‑empty numeric value.");
+
+
+                // configuration data param
+                string configDataParam = HelperMethods.GetParameterName(SolutionSettings.ParamConfigData);
+
+                // read json config data
+                string configData = HelperMethods.GetParameter(si, workspace.WorkspaceID, configDataParam);
+
+
+                // get datatable by instance number and return to XFDataTable
+                XFDataTable dt = new XFDataTable(si, IntegrationConfig.GetDataTableByInstance(configData, int.Parse(activeInstance)), null, -1);
+
+                // build column definitions
+                List<XFDynamicGridColumnDefinition> columnDefinitions = new();
+                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = "Instance", IsVisible = TriStateBool.FalseValue, DefaultValue = activeInstance });
+                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = "KeyName", Description = "Name", AllowUpdates = TriStateBool.FalseValue, ParameterName = integrationKeyName });
+                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = "KeyValue", Description = "Value", BackgroundColor = XFColors.OSLighterGray, ParameterName = valueParam });
+
+                return new XFDynamicGridGetDataResult(dt, columnDefinitions, DataAccessLevel.AllAccess); // return grid result
+
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+
+
+        public XFDynamicGridSaveDataResult SaveDynamicGridData(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardDynamicGridArgs args)
+        {
+            try
+            {
+
+                // Save configuration data as JSON in dashboard parameter
+
+                // configuration data param
+                string configDataParam = HelperMethods.GetParameterName(SolutionSettings.ParamConfigData);
+
+                // read json config data
+                string jsonConfigData = HelperMethods.GetParameter(si, workspace.WorkspaceID, configDataParam);
+
+                // convert json to list of integration config data class
+                var configData = JsonConvert.DeserializeObject<List<IntegrationConfig>>(jsonConfigData);
+
+                // save result
+                XFDynamicGridSaveDataResult saveGrid = new();
+
+                // get changed rows
+                List<XFEditedDataRow> editRowList = args.SaveDataArgs.EditedDataRows;
+
+                // loop through rows
+                foreach (XFEditedDataRow row in editRowList)
+                {
+
+                    // validate row
+                    if (!GridValidation.RowValidated(si, row, saveGrid)) return saveGrid;
+
+                    // get stored configuration info for current row
+                    IntegrationConfig currRowConfig = configData.FirstOrDefault(
+                        config => config.Instance == Convert.ToInt32(row.ModifiedDataRow?.Items[nameof(IntegrationConfig.Instance)]) &&
+                        config.KeyName == (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyName)]);
+
+                    // check whether insert update or delete
+                    switch (row.InsertUpdateOrDelete)
+                    {
+                        case DbInsUpdateDelType.Update:
+
+                            // update
+
+                            // update config with info from current row
+                            if (currRowConfig != null)
+                            {
+                                currRowConfig.KeyValue = (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyValue)];
+                                currRowConfig.Description = (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.Description)];
+                            }
+
+                            break;
+
+                        case DbInsUpdateDelType.Insert:
+
+                            // insert
+
+                            // get key name and value
+                            string keyName = (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyName)];
+                            string keyValue = (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyValue)];
+
+                            if (string.IsNullOrWhiteSpace(keyName) || string.IsNullOrWhiteSpace(keyValue))
+                            {
+                                GridValidation.SetGridErrorMessage(saveGrid, "Name or Value cannot be empty");
+                                return saveGrid;
+                            }
+
+                            if (currRowConfig != null)
+                            {
+                                GridValidation.SetGridErrorMessage(saveGrid, $"{currRowConfig.KeyName} already exists");
+                                return saveGrid;
+                            }
+
+                            var intConfig = new IntegrationConfig(
+                                Convert.ToInt32(row.ModifiedDataRow?.Items[nameof(IntegrationConfig.Instance)]),
+                                keyName,
+                                keyValue,
+                                (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.Description)]);
+
+                            // insert into existing configuration before next instance number
+                            configData.Insert(configData.FindIndex(i => i.Instance > intConfig.Instance)
+                                is int i && i >= 0 ? i : configData.Count, intConfig);
+
+                            break;
+
+                        case DbInsUpdateDelType.Delete:
+
+                            // delete
+
+                            // get config to be deleted from original data row
+                            currRowConfig = configData.FirstOrDefault(
+                                            config => config.Instance == Convert.ToInt32(row.OriginalDataRow.Items[nameof(IntegrationConfig.Instance)]) &&
+                                             config.KeyName == (string)row.OriginalDataRow.Items[nameof(IntegrationConfig.KeyName)]);
+
+                            // remove confguration
+                            if (currRowConfig != null) { configData.Remove(currRowConfig); }
+
+                            break;
+
+                        //break;
+                        default:
+                            break;
+
+                    }
+
+                }
+
+                // convert configuration list back to json
+                string updatedConfig = JsonConvert.SerializeObject(configData);
+
+                // update parameter
+                HelperMethods.SetParameter(si, workspace.WorkspaceID, configDataParam, updatedConfig);
+
+                // deserialize back to datatable and store in save data
+                saveGrid.DataTable = new XFDataTable(si, JsonConvert.DeserializeObject<DataTable>(updatedConfig), null, -1);
+
+                saveGrid.SaveDataTaskResult.ShowMessageBox = true;
+                saveGrid.SaveDataTaskResult.Message = "Configuration Saved";
+                return saveGrid;
+
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+	}
+}
+]]></sourceCode>
+                                            </file>
+                                            <file name="GridValidation.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using Microsoft.CSharp;
+using OneStream.Finance.Database;
+using OneStream.Finance.Engine;
+using OneStream.Shared.Common;
+using OneStream.Shared.Database;
+using OneStream.Shared.Engine;
+using OneStream.Shared.Wcf;
+using OneStream.Stage.Database;
+using OneStream.Stage.Engine;
+using OneStreamWorkspacesApi;
+using OneStreamWorkspacesApi.V800;
+using Renci.SshNet.Messages;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    public class GridValidation
+    {
+
+        // validate key value in row
+        // if does not pass validation, update grid result and return false
+        public static bool RowValidated(SessionInfo si, XFEditedDataRow row, XFDynamicGridSaveDataResult gridResult)
+        {
+
+            // key name
+            string keyName = row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyName)].ToString();
+
+            // key value
+            string keyValue = row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyValue)].ToString();
+
+            // check key is not null or empty
+            if (string.IsNullOrWhiteSpace(keyName))
+            {
+                SetGridErrorMessage(gridResult, "Key name cannot be empty");
+                return false;
+            }
+
+            // check if empty value for key
+            if (string.IsNullOrWhiteSpace(keyValue))
+            {
+                SetGridErrorMessage(gridResult, $"Value for key: '{keyName}' cannot be empty");
+                return false;
+            }
+
+            if (ConfigConstants.SecretKeys.Contains(keyName))
+            {
+                if (!HelperMethods.SecretExists(si, keyValue))
+                {
+                    SetGridErrorMessage(gridResult, $"Secret: '{keyValue}' was not found. Validate Secrets in CAT");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // return grid result error message
+        public static void SetGridErrorMessage(XFDynamicGridSaveDataResult gridResult, string errorMessage)
+        {
+
+            gridResult.SaveDataTaskResult.IsOK = false;
+            gridResult.DataTable = new XFDataTable();
+            gridResult.SaveDataTaskResult.ShowMessageBox = true;
+            gridResult.SaveDataTaskResult.Message = errorMessage;
+
+        }
+    }
+}
+]]></sourceCode>
+                                            </file>
+                                        </folder>
+                                        <folder name="XFBR">
+                                            <file name="XFBRController.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    public class XFBRController
+    {
+
+        #region fields/properties
+        private readonly SessionInfo si;
+        #endregion
+
+        #region contructor
+        public XFBRController(SessionInfo si)
+        {
+            this.si = si;
+        }
+        #endregion
+
+        #region get active instance name
+        public string GetActiveInstanceName(DashboardWorkspace workspace)
+        {
+
+            // active instance parameter
+            string activeInstanceParam = HelperMethods.GetParameterName(SolutionSettings.ParamActiveInstance);
+
+            // get active instance
+            string activeInstance = HelperMethods.GetParameter(si, workspace.WorkspaceID, activeInstanceParam);
+
+            // get instance display name from active instance 
+            return IntegrationConfig.GetInstanceNameFromNumber(si, workspace.WorkspaceID, int.Parse(activeInstance));
+
+        }
+        #endregion
+
+    }
+}
+]]></sourceCode>
+                                            </file>
+                                        </folder>
+                                    </folder>
+                                    <folder name="DataAdapters">
+                                        <file name="NavigationMenuAdapter.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Microsoft.CSharp;
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class NavigationMenuAdapter
+	{
+		// create navigation menu
+
+		#region fields/properties
+		private readonly SessionInfo si;
+        #endregion
+
+        #region constructor
+        public NavigationMenuAdapter(SessionInfo si)
+	    {		
+			this.si = si;
+		}
+        #endregion
+
+        #region create navigation menu
+        public DataSet GetMenu(DashboardDataSetArgs args, DashboardWorkspace workspace)
+		{
+
+            // navigation menu parameter
+            string navMenuParam = $"{SolutionSettings.ParamNavMenuItems}_{SolutionSettings.SolutionCode}";
+
+            // get item selected
+            string selectedItem = args.NameValuePairs["SelectedItem"];
+			
+			// unique name for menu item
+            int uniqueName = 1;
+
+			// menu item collection
+            var menu = new XFMenuItemCollection();	
+			
+			// child items for menu
+			var menuChildren = new List<XFMenuItem>();
+
+            // get parameter containing menu info
+            // get list of name and value pair from parameter
+            // name = text for menu
+            // value = dashboard name
+            DashboardParamDisplayInfo displayInfo = BRApi.Dashboards.Parameters.GetParameterDisplayInfo(si, false, null, workspace.UniqueID, navMenuParam);
+
+
+            if (displayInfo == null) throw new ArgumentException($"Parameter '{navMenuParam}' was not found");
+
+            // loop through and create child menu item
+            foreach (var items in displayInfo.ComboBoxItemsForBoundList)
+			{
+				menuChildren.Add(CreateChildMenuItem(ref uniqueName,selectedItem,items.Name,items.Value));
+			}
+			
+			// create main menu item with children
+            var mainMenuItem = CreateMainMenuItem(ref uniqueName, SolutionSettings.MenuTitleNameAdmin, menuChildren);
+            menu.MenuItems.Add(mainMenuItem);			
+			
+			return menu.CreateDataSet(si);
+		}
+        #endregion
+
+        #region create main menu items
+        private static XFMenuItem CreateMainMenuItem(ref int uniqueName, string headerText, List<XFMenuItem> children)
+        {
+            return new XFMenuItem()
+            {
+                UniqueName = $"{uniqueName++}",
+                HeaderText = headerText,
+                Background = XFColors.OSLighterGray.Name,
+                IsBold = true,
+                Width = 150,
+                Height = 28,
+                ParameterValue = headerText,
+                Children = children
+            };		
+		}
+			
+        private static XFMenuItem CreateChildMenuItem(ref int uniqueName, string selectedMenuItem, string headerText, string parameterValue)
+        {
+			// check if selected item matches 
+            var isSelected = selectedMenuItem == parameterValue;
+
+			// create new child menu item and return
+            return new XFMenuItem()
+            {
+                UniqueName = $"{uniqueName++}",
+                HeaderText = headerText,
+                Foreground = XFColors.OSCharcoalGray.Name,
+                Background = XFColors.White.Name,
+                IsBold = isSelected,
+                Width = 146,
+                PaddingTop = 3,
+                PaddingBottom = 3,
+                ParameterValue = parameterValue
+            };		
+		}
+        #endregion
+    }
+}
+]]></sourceCode>
+                                        </file>
+                                    </folder>
+                                    <folder name="Helpers">
+                                        <file name="HelperMethods.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives
+using Newtonsoft.Json;
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.IO;
+using System.Linq;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class HelperMethods
+	{
+
+        // member helpers
+
+        #region Get Scenario Type
+        public static ScenarioType GetScenarioType(SessionInfo si, string scenarioMember)
+        {
+            // get scenario member id
+            int scenarioId = BRApi.Finance.Members.GetMemberId(si, (int)DimTypeId.Scenario, scenarioMember);
+
+            // minus 1 member not found
+            if (scenarioId == -1)
+            {
+                throw new ArgumentException($"Scenario member '{scenarioMember}' not found");
+            }
+
+            return BRApi.Finance.Scenario.GetScenarioType(si, scenarioId);
+        }
+        #endregion
+
+        // security
+
+        #region get secret from key vault (CAT)
+        public static string GetSecret(SessionInfo si, string secretName)
+		{
+		
+	    	string secretValue = string.Empty; // store secret
+	
+		    try
+		    {
+		
+		        // Get Secret
+		        secretValue = BRApi.Utilities.GetSecretValue(si, secretName);
+		    }
+		
+		    catch (Exception ex)
+		    {
+		
+		        throw new Exception($"There was a problem retrieving '{secretName}' from CAT (key vault). Check secret exists in CAT. Error: {Environment.NewLine}{ex.GetBaseException().Message}");
+		
+		    }
+		
+		    return secretValue;	// return secret value	
+		}
+        #endregion
+
+        #region does secret exist in key vault (CAT)
+        public static bool SecretExists(SessionInfo si, string secretName)
+        {
+            try
+            {
+                // get Secret
+                BRApi.Utilities.GetSecretValue(si, secretName);
+            }
+
+            catch
+            {
+                return false; // error getting secret, return false
+
+            }
+
+            return true;
+        }
+        #endregion
+
+        // JSON
+
+        #region check if string is valid JSON
+        public static bool IsValidJson(string json)
+		{
+			// read string and check if valid json
+			// valid = true, invalid =false
+			
+		    try
+		    {
+		        using var sr = new StringReader(json);
+		        using var reader = new JsonTextReader(sr);
+		        while (reader.Read()) { }
+		        return true;
+		    }
+		    catch (JsonReaderException)
+		    {
+		        return false;
+		    }
+		}		
+		#endregion
+		
+		// general
+		
+		#region get dictionary from string with name value pairs
+		public static Dictionary<string, string> GetDictionaryFromNameValuePair(string nvpString)
+		{
+		    // Convert name value string to name value format builder
+		    var nvpb = new NameValueFormatBuilder(nvpString);
+		
+		    return nvpb.NameValuePairs; // return dictionary
+		}
+        #endregion
+
+        #region check if value in a name value pair matches value
+		public static bool DoesValueMatchNameInNameValuePair(string nvpString, string name, string value)
+		{
+            // Convert name value string to name value format builder
+            var nvpb = new NameValueFormatBuilder(nvpString);
+
+			// check that value matches the name and return result
+			return nvpb.NameValuePairs.TryGetValue(name, out var storedValue) && storedValue == value;
+        }
+        #endregion
+
+        #region get value from dictionary or return true or false
+        public static bool GetValueFromDictionaryOrBool(IDictionary<string, string> dict,
+            string key, bool defaultValue = false)
+        {
+			// try to get a value from a dictionary
+			// if not found return false or pass in optional bool to set default value
+
+            return dict.TryGetValue(key, out var value)
+                && bool.TryParse(value, out var parsed) ? parsed : defaultValue;
+        }
+        #endregion
+
+        #region parse enum from string
+        public static TEnum ParseEnum<TEnum>(string value, bool failNotFound = true) where TEnum : struct, Enum
+        {
+            if (Enum.TryParse<TEnum>(value, ignoreCase: true, out var result))
+                return result;
+
+            if (failNotFound)
+            {
+                throw new ArgumentException($"'{value}' is not a valid value for enum {typeof(TEnum).Name}");
+            }
+
+            return default;
+        }
+        #endregion
+
+        // dictionary
+        #region get missing keys in a dictionary comparing to a ienumerable string
+        public static string GetMissingKeys(IEnumerable<string> requiredKeys, IDictionary<string, string> dict)
+        {
+            // get a list of missing keys
+            var missing = requiredKeys.Where(k => !dict.ContainsKey(k)).ToList();
+
+            // return comma separated list of keys
+            return string.Join(", ", missing);
+        }
+
+        public static void ValidateKeysExist(IEnumerable<string> requiredKeys, IDictionary<string, string> dict)
+        {
+            // get missing keys as comma separated string
+            var missing = GetMissingKeys(requiredKeys, dict);
+
+            // if missing keys, throw exception
+            if (!string.IsNullOrEmpty(missing))
+                throw new ArgumentException($"Configuration is missing keys: {missing}");
+        }
+        #endregion
+
+        // directory and files
+
+        #region get groups admin folder
+        public static string GetGroupsAdminFolder(SessionInfo si)
+        {
+            // file share root
+            string fileShareRoot = BRApi.FileSystem.GetFileShareFolder(si, FileShareFolderTypes.FileShareRoot, null);
+
+            // groups folder
+            string groupsFolder = FileShareFolderHelper.GetGroupsFolderForApp(si, true, fileShareRoot, si.AppName);
+
+            // return full path to administrators folder
+            return Path.Combine(groupsFolder, "Administrators");
+        }
+        #endregion
+
+        // dashboard
+
+        #region create XFSelectionChangedTaskResult with Message and is Ok
+
+        // create XFSelectionChangedTaskResult
+        // if isOk = false then add Message
+        public static XFSelectionChangedTaskResult CreateChangedTaskResult(bool isOk, bool stopRefresh, string msg)
+		{
+		    var selectionChangedTaskResult = new XFSelectionChangedTaskResult();
+		
+		    if (!isOk) // Failure
+		    {
+		        selectionChangedTaskResult.IsOK = false;
+
+				if (stopRefresh)
+				{
+					// cancel any refresh
+					selectionChangedTaskResult.ChangeSelectionChangedUIActionInDashboard = true;
+					selectionChangedTaskResult.ModifiedSelectionChangedUIActionInfo.SelectionChangedUIActionType =
+						XFSelectionChangedUIActionType.NoAction;
+				}
+		    }
+		
+		    if (!string.IsNullOrEmpty(msg)) // If message has been supplied, set to show
+		    {
+		        selectionChangedTaskResult.ShowMessageBox = true;
+		        selectionChangedTaskResult.Message = msg;
+		    }
+		
+		    return selectionChangedTaskResult;
+		}
+        #endregion
+
+        #region get dashboard parameter value
+        public static string GetParameter(SessionInfo si, Guid workspaceId, string parameter)
+        {
+            string paramValue = BRApi.Dashboards.Parameters.GetLiteralParameterValue(si, false, workspaceId, parameter);
+
+            if (string.IsNullOrEmpty(paramValue) || paramValue.XFEqualsIgnoreCase("Unknown"))
+                throw new ArgumentException($"Parameter '{parameter}' does not exist or does not contain data");
+
+            return paramValue;
+        }
+        #endregion
+
+        #region update database parameter value
+        public static void SetParameter(SessionInfo si, Guid workspaceId, string parameter, string newValue)
+        {
+            BRApi.Dashboards.Parameters.SetLiteralParameterValue(si, false, workspaceId, parameter, newValue);
+        }
+        #endregion
+
+        #region get dashboard parameter display item from value
+        public static string GetParamterDisplayItemFromValue(SessionInfo si, string parameter, string item, Guid workspaceId = default)
+        {
+            DashboardParamDisplayInfo displayInfo = BRApi.Dashboards.Parameters.GetParameterDisplayInfo(si, false, null, workspaceId, parameter);
+
+            if (displayInfo == null) throw new ArgumentException($"Parameter '{parameter}' was not found");
+
+            // return value if found or null
+            return displayInfo.ComboBoxItemsForBoundList.FirstOrDefault(nvp => nvp.Value == item)?.Name;
+
+        }
+        #endregion
+
+        #region get dashboard parameter value item from display item
+        public static string GetParamterValueFromDisplayItem(SessionInfo si, string parameter, string item, Guid workspaceId = default)
+        {
+            DashboardParamDisplayInfo displayInfo = BRApi.Dashboards.Parameters.GetParameterDisplayInfo(si, false, null, workspaceId, parameter);
+
+            if (displayInfo == null) throw new ArgumentException($"Parameter '{parameter}' was not found");
+
+            // return value if found or null
+            return displayInfo.ComboBoxItemsForBoundList.FirstOrDefault(nvp => nvp.Name == item)?.Value;
+
+        }
+        #endregion
+
+        #region get dashboard parameter default value
+        public static string GetParameterDefaultValue(SessionInfo si, string parameter, Guid workspaceId = default)
+        {
+            DashboardParamDisplayInfo displayInfo = BRApi.Dashboards.Parameters.GetParameterDisplayInfo(si, false, null, workspaceId, parameter);
+
+            if (displayInfo == null) throw new ArgumentException($"Parameter '{parameter}' was not found");
+
+            // return default value
+            return displayInfo.DefaultValueAfterSubstitution;
+
+
+        }
+		#endregion
+
+
+		#region get parameter name
+		public static string GetParameterName(string setting)
+        {
+			// suffixed solution code to parameter
+            return $"{setting}_{SolutionSettings.SolutionCode}";
+        }
+        #endregion
+
+	}
+}
+]]></sourceCode>
+                                        </file>
+                                        <file name="SimpleLogger.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Microsoft.CSharp;
+using OneStream.Finance.Database;
+using OneStream.Finance.Engine;
+using OneStream.Shared.Common;
+using OneStream.Shared.Database;
+using OneStream.Shared.Engine;
+using OneStream.Shared.Wcf;
+using OneStream.Stage.Database;
+using OneStream.Stage.Engine;
+using System.Text;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	// Simple logger to add log entries and write to OneStream log
+	public class SimpleLogger
+	{
+	    #region Properties
+	
+	    private readonly SessionInfo _si;
+	    private StringBuilder Logger { get; set; }
+	    public string RuleName { get; set; } = string.Empty;
+	    public string ProcessName { get; set; }
+	    public int LogType { get; set; } = (int)LogLevels.NoLog; // Default, no log added unless fatal exception
+	    public bool IncTimestamp { get; set; } = false;
+	    public string LineDivider { get; set; } = "-----------------------------------------------";
+	
+	    public enum LogLevels
+	    {
+	        NoLog = 1,
+	        Debug = 2,
+	        Fatal = 3
+	    }
+	
+	    #endregion
+	
+	    #region Constructors
+	
+	    // Constructor
+	    public SimpleLogger()
+	    {
+	
+	        _si = new SessionInfo(); // Assign session info
+	        Logger = new StringBuilder(); // Initialize log entries		
+	        IncTimestamp = true; // include timestamp
+	        LogType = (int)LogLevels.NoLog; // Default no log
+	        ProcessName = string.Empty;
+	
+	    }
+	
+	    // Constructor
+	    public SimpleLogger(bool isDebug)
+	    {
+	        _si = new SessionInfo(); // Assign session info
+	        if (isDebug)
+	            LogType = (int)LogLevels.Debug; // Set if Debug
+	        Logger = new StringBuilder(); // Initialize log entries
+	    }
+	
+	    // Constructor
+	    public SimpleLogger(SessionInfo si, bool isDebug, string procType, bool incTimestamp)
+	    {
+	        _si = si; // Assign session info
+	        if (isDebug)
+	            LogType = (int)LogLevels.Debug; // Set if Debug
+	        Logger = new StringBuilder(); // Initialize log entries
+	        ProcessName = procType; // Process name
+	        IncTimestamp = incTimestamp;
+	    }
+	
+	    #endregion
+	
+	    #region Logger Helpers
+	    /// <summary>
+			/// 		''' Append line to logger
+			/// 		''' </summary>
+			/// 		''' <param name="msg">Log message</param>
+	    public void AppendToLogger(string msg)
+	    {
+	
+	        string timestamp = string.Empty;
+	        if (IncTimestamp)
+	            timestamp = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss > ");
+	
+	        Logger.AppendLine($"{timestamp}{msg}");
+	    }
+
+        /// <summary>
+        /// Append line to logger with update DM task activity
+        /// </summary>
+        /// <param name="msg">The message to log</param>
+        /// <param name="extArgs">Extender arguments</param>
+        /// <param name="perComplete"Percent complete </param>
+        public void AppendToLoggerWithDM(string msg, ExtenderArgs args, decimal perComplete)
+        {
+
+            // append to logger
+            AppendToLogger(msg);
+
+            // update DM task activity
+            BRApi.TaskActivity.UpdateRunningTaskActivityAndCheckIfCanceled(_si, args, msg, perComplete);
+
+        }
+
+        /// <summary>
+        /// 		''' Append to process name
+        /// 		''' </summary>
+        /// 		''' <param name="msg">message to append to process name</param>
+        public void AppendToProcessName(string msg)
+	    {
+	
+	        ProcessName = $"{ProcessName}{msg}";
+	
+	    }
+	
+	    /// <summary>
+			/// 		''' Write log entries to OneStream log
+			/// 		''' </summary>
+	    public void WriteToLog()
+	    {
+	        if (LogType != (int)LogLevels.NoLog)
+	        {
+	
+	            // Get current log type as string
+	            string curLogType = Enum.GetName(typeof(LogLevels), LogType).ToUpper();
+	
+	            if (DetailedLoggingEnabled()) // Check if detailed logging enabled
+	            {
+	
+	                // Write to log
+	                BRApi.ErrorLog.LogMessage(_si, $"{curLogType} Logger: Process: {ProcessName}, Rule: {RuleName}", Logger.ToString());
+	            }
+	
+	            else
+	            {
+	
+	                // Write to log
+	                BRApi.ErrorLog.LogMessage(_si, $"{curLogType} Logger > Process: {ProcessName}, Rule: {RuleName}" + Environment.NewLine + Logger.ToString());
+	
+	            }
+	
+	        }
+	    }
+	
+	    /// <summary>
+			/// 		''' Returns log entries as string
+			/// 		''' </summary>
+	    public string GetLog()
+	    {
+	
+	        return Logger.ToString();
+	
+	    }
+	
+	    // Is Detailied Logging Enabled
+	    public bool DetailedLoggingEnabled()
+	    {
+	
+	        return (bool)AppServerConfig.GetSettings(_si).EnvironmentSettings?.UseDetailedErrorLogging;
+	
+	    }
+	    #endregion
+	
+	}
+}
+]]></sourceCode>
+                                        </file>
+                                    </folder>
+                                    <folder name="Processes">
+                                        <file name="Automation.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Unknown" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives 
+using OneStream.Data.DataFrame;
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using System;
+using System.Data;
+using System.IO;
+
+// Reference HelperMethods
+using Helper = Workspace.__WsNamespacePrefix.__WsAssemblyName.HelperMethods;
+// Reference LogMesaages
+using LogMsg = Workspace.__WsNamespacePrefix.__WsAssemblyName.LogMessages; 
+// Reference SolutionSettings
+using Settings = Workspace.__WsNamespacePrefix.__WsAssemblyName.SolutionSettings; 
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class Automation
+	{
+        #region Properties/Fields
+        private readonly SessionInfo si;
+        private readonly ExtenderArgs args;
+        #endregion
+
+        #region Constructors
+        public Automation(SessionInfo si, ExtenderArgs args = null)
+        {
+            this.si = si;
+            this.args = args;
+        }
+        #endregion
+
+        #region upload file to fabric
+        public void UploadFileToFabric()
+        {
+            // process to upload a file from OneStream to Fabric OneLake
+            // POC upload file from file share
+            // filename will be passed in
+            // for the POC the file will be in the groups administrators folder
+
+            Guid workspaceId = args.DataMgmtArgs.CurrentStep.Step.WorkspaceID;
+
+            // get debug/global settings
+            var settings = IntegrationConfig.GetDebugAndGlobalSettings(si, workspaceId);
+
+            // initialize logger, whether to debug will be set in configuration setting grid
+            var logger = new SimpleLogger(si,
+                HelperMethods.GetValueFromDictionaryOrBool(settings, ConfigConstants.DebugFileUpload),
+                "Fabric File Upload", true);
+
+            try
+            {
+                // get parameter from solution settings
+                string configDataParam = Helper.GetParameterName(Settings.ParamConfigData);
+                string activeInstanceParam = Helper.GetParameterName(Settings.ParamActiveInstance);
+                string configInstances = Helper.GetParameterName(Settings.ParamInstances);
+
+                logger.RuleName = GetType().Name; // update rule name	
+
+                logger.AppendToLoggerWithDM(LogMsg.ProcessStarted, args, 0m);
+
+                // validate parameters
+                logger.AppendToLogger(LogMsg.ValidateParams);
+
+                // get instance name
+                string instanceName = args.NameValuePairs.XFGetValue("Instance", string.Empty);
+
+                int instanceNumber;
+
+                // if instance name is passed in then get instance number from name
+                if (!string.IsNullOrWhiteSpace(instanceName))
+                {
+                    // get instance value
+                    instanceNumber = IntegrationConfig.GetInstanceNumberFromName(si, workspaceId, instanceName);
+
+                }
+                else
+                {
+                    // get active instance
+                    instanceNumber = int.Parse(Helper.GetParameter(si, workspaceId, activeInstanceParam));
+                    instanceName = IntegrationConfig.GetInstanceNameFromNumber(si, workspaceId, instanceNumber);
+                }
+
+                logger.AppendToLogger(string.Format(LogMsg.Instance, instanceName));
+
+                // check process type
+                string process = args.NameValuePairs.XFGetValue("Type", string.Empty);
+
+                // parameter not passed in, throw error
+                if (string.IsNullOrEmpty(process)) throw new ArgumentException(string.Format(LogMsg.ParameterMissing, "Type"));
+
+                // settings type
+                ProcessType processType = Helper.ParseEnum<ProcessType>(process);
+
+                // filename
+                string filename = args.NameValuePairs.XFGetValue("Filename", string.Empty);
+
+                // if process type is dataexport then call method to run the export process
+                if (processType == ProcessType.DataExport)
+                    filename = DataExportToParquet(logger);
+
+                // parameter not passed in, throw error
+                if (string.IsNullOrEmpty(filename)) throw new ArgumentException(string.Format(LogMsg.ParameterMissing, "Filename"));
+
+                string fullFilePath = Path.Combine(Helper.GetGroupsAdminFolder(si),filename);
+
+                if (!System.IO.File.Exists(fullFilePath)) throw new FileNotFoundException(string.Format(LogMsg.FileNotFound, filename));
+
+                logger.AppendToLogger(string.Format(LogMsg.FileToUpload, filename));
+
+                logger.AppendToLogger(LogMsg.GetApiConfig);
+
+                // get config info
+                var configInfo = IntegrationConfig.GetConfigurationByInstance(si, workspaceId, instanceNumber);
+
+                // validate required keys exist in configuration
+                Helper.ValidateKeysExist(ConfigConstants.ApiRequiredKeys, configInfo);
+
+                logger.AppendToLogger(string.Format(LogMsg.GetSecret, "OAuth2", configInfo[ConfigConstants.OAuthClientSecret]));
+
+                // retrieve client secret from key vault
+                string apiSecret = HelperMethods.GetSecret(si, configInfo[ConfigConstants.OAuthClientSecret]);
+
+                logger.AppendToLogger(LogMsg.SecretRetrieved);
+
+                // intialize REST client
+                var rc = new RestClient(SolutionSettings.ApiMaxRetries, SolutionSettings.ApiWaitTime, SolutionSettings.ApiTimeout, logger);
+
+                // get and store OAuth access token
+                rc.GetAccessToken(configInfo[ConfigConstants.OAuthTokenUrl], 
+                    configInfo[ConfigConstants.OAuthClientId], apiSecret,
+                    configInfo[ConfigConstants.OAuthGrantType], configInfo[ConfigConstants.OAuthScope]);
+
+                logger.AppendToLogger(string.Format(LogMsg.UploadingFile, filename));
+
+                var fabricUrl = configInfo[ConfigConstants.DataUrl] + filename;
+
+                logger.AppendToLogger($"Fabric URL: {fabricUrl}");
+
+                // upload file
+                rc.UploadFileStream(fullFilePath, fabricUrl);
+
+                // delete data export file depending on type
+                if (processType == ProcessType.DataExport)
+                    System.IO.File.Delete(fullFilePath);
+
+                logger.AppendToLogger(LogMsg.ProcessComplete);
+
+            }
+            catch (Exception ex)
+            {
+                logger.LogType = (int)SimpleLogger.LogLevels.Fatal; // Set logger as fatal
+
+                // add exception to log
+                logger.AppendToLogger($"{ex.Message}{Environment.NewLine}{logger.ProcessName} process failed");
+
+                throw;
+            }
+            finally
+            {
+                logger.WriteToLog(); // Write to log if debug or fatal
+            }
+
+        }
+        #endregion
+
+        #region execute data export and produce parquet file
+        public string DataExportToParquet(SimpleLogger logger)
+        {
+            // Execute FDX, convert to dataframe and write out parquet to file share
+            // POC will be fixed values for FDX
+            
+            // filename with timestamp
+            string filename = Settings.ExportFilePrefix + DateTime.UtcNow.ToString(Settings.ExportFileTimestamp) + Settings.ExportFileType;
+
+            // full path of file in groups admin folder
+            string fullFilePath = Path.Combine(Helper.GetGroupsAdminFolder(si), filename);
+
+            // get scenario type // POC single scenario
+            ScenarioType scenType = Helper.GetScenarioType(si, Settings.FdxScenarioFilter.Replace("S#",string.Empty));
+
+            // log out FDX information
+            logger.AppendToLogger(String.Format(LogMsg.LogFdxDetails, Settings.FdxCubeName, 
+                Settings.FdxEntityFilter, Settings.FdxConsName, Settings.FdxScenarioFilter, 
+                Settings.FdxTimeFilter, Settings.FdxViewName, Settings.FdxFilter));
+
+            // execute FDX Data Unit
+            DataTable dt = BRApi.Import.Data.FdxExecuteDataUnit(si, Settings.FdxCubeName, Settings.FdxEntityFilter, Settings.FdxConsName,
+            scenType.Id, Settings.FdxScenarioFilter, Settings.FdxTimeFilter, Settings.FdxViewName, Settings.FdxRemoveNoData,
+            Settings.FdxFilter, Settings.FdxParallelCount, false);
+
+            // check if data returned
+            if (dt == null || dt.Rows.Count == 0)
+            {
+                throw new Exception(LogMsg.LogFdxNoData); // no results throw error
+            }
+
+            logger.AppendToLogger(string.Format(LogMsg.LogFdxDataRows, dt.Rows.Count)); // log number of rows
+
+            // convert DataTable to DataFrame
+            DataFrame dFrame = new(dt, false);
+
+            // remove datatable
+            dt.Clear();
+            dt = null;
+
+            // write out to DataFrame to parquet file
+            logger.AppendToLogger(LogMsg.CreateExportFile);
+
+            // get parquet stream from DataFrame
+            using var parquetStream = dFrame.GetParquetStreamAsync().GetAwaiter().GetResult();
+
+            // write stream to file
+            using var fileStream = System.IO.File.Create(fullFilePath);
+            parquetStream.CopyTo(fileStream);
+
+            return filename;
+        }
+
+        #endregion
+
+    }
+}
+]]></sourceCode>
+                                        </file>
+                                    </folder>
+                                    <folder name="REST">
+                                        <file name="RestClient.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives
+using Microsoft.CSharp;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+// additional
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class RestClient
+	{
+		// Class for managing REST calls
+		// Get OAuth2 access token, Get request
+		
+		#region Fields
+		private readonly HttpClient _httpClient = new HttpClient();
+		private readonly int _maxRetries;
+		private readonly int _retryWait;
+		private string _accessToken;
+		private readonly SimpleLogger _logger;
+		#endregion
+		
+		#region Constructor
+		// Arguments: full URL, host, username, password, api key name and value, retries and wait
+		public RestClient(int maxRetries, int retryWait, int timeout, SimpleLogger logger)
+		{
+		    // Set Number of retries and wait time
+		    _maxRetries = maxRetries;
+		    _retryWait = retryWait;
+		
+		    // Set timeout in minutes
+		    _httpClient.Timeout = TimeSpan.FromMinutes(timeout);
+		
+		   	_logger = logger; // set logger
+		}
+		#endregion		
+
+		#region Get Access Token
+		public void GetAccessToken(string url, string clientId, string clientSecret, string grantType, string scope = null)
+		{
+			// Oauth2 params
+			var paramDict = new Dictionary<string, string>
+		    {
+		        { "grant_type", grantType },
+		        { "client_id", clientId },
+		        { "client_secret", clientSecret }
+		    };
+
+			// if scope included add
+			if (!string.IsNullOrEmpty(scope)) paramDict["scope"] = scope;
+		
+		    for (int attempt = 1; attempt <= _maxRetries; attempt++) // retry attempt
+		    {
+	           _logger.AppendToLogger($"Attempt {attempt} calling REST API");
+	
+	            // recreate encoded content, cannot be reused
+	            using var formEncode = new FormUrlEncodedContent(paramDict);
+	
+				// make post and get response
+                using (var response = _httpClient.PostAsync(new Uri(url), formEncode).GetAwaiter().GetResult())
+                {					
+	
+		            if (response.IsSuccessStatusCode) // check returned status code
+		            {
+						// ge text from response
+		                var result = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+		
+		               _logger.AppendToLogger("Successfully called REST API. Validating response");
+		
+		                try
+		                {
+							// validate returned text which should be JSON and contain the access token
+							
+		                    using var doc = JsonDocument.Parse(result);
+		                    var root = doc.RootElement;
+		
+		                    if (root.TryGetProperty("access_token", out var tokenElement))
+		                    {
+								Console.WriteLine("Token retrieved: " + tokenElement.GetString());
+		                        _logger.AppendToLogger("JSON contains access token");
+		                        _accessToken = tokenElement.GetString();
+		                        return;
+		                    }
+		
+		                    //_logger.AppendToLogger($"JSON returned: {result}");
+		                    throw new Exception("JSON from API call does not contain access_token.");
+		                }
+		                catch (JsonException)
+		                {
+		                    throw new Exception("There was a problem parsing the data returned from token URL." +
+								$"Valid JSON was not returned:{Environment.NewLine}{result}");
+		                }
+		            }
+		
+		            // non success status code
+		            int statusCode = (int)response.StatusCode;
+		
+					// check if status code in retry list
+		            if (!SolutionSettings.RetryCodes.Contains(statusCode))
+		            {
+						// not in list, throw error
+		                throw new Exception($"Call to REST API to obtain access token failed. Status Code: {statusCode} Reason: {response.ReasonPhrase}");
+		            }
+		
+		            _logger.AppendToLogger($"Retryable status code {statusCode}. Retrying");
+		
+		            if (attempt < _maxRetries) // wait for next attempt
+		            {
+		                //_logger.AppendToLogger($"Waiting {_retryWait} seconds before next retry");
+		                Thread.Sleep(TimeSpan.FromSeconds(_retryWait));
+		            }
+				}
+	    	}
+			throw new HttpRequestException("All attempts to call REST API failed");
+		}
+        #endregion
+
+        #region stream upload file to fabric
+        public void UploadFileStream(string filePath, string baseUrl)
+        {
+			// add bearer token
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+
+            // create file url
+            var createUrl = baseUrl + "?resource=file";
+
+			// create file
+            var createResp = _httpClient.PutAsync(createUrl, null)
+                .GetAwaiter().GetResult();
+
+			// check response code
+            if (!createResp.IsSuccessStatusCode)
+                throw new Exception("Create failed: " + createResp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+
+            // stream content
+            using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+            using (var content = new StreamContent(fs))
+            {
+				// url to append content
+                var appendUrl = baseUrl + "?action=append&position=0";
+
+				// set stream content
+                content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+
+				// create request message with url and content type, PATCH method
+                var appendReq = new HttpRequestMessage(HttpMethod.Patch, appendUrl)
+                {
+                    Content = content
+                };
+
+				// send file
+                var appendResp = _httpClient.SendAsync(appendReq, HttpCompletionOption.ResponseHeadersRead)
+                    .GetAwaiter().GetResult();
+
+				// check status
+                if (!appendResp.IsSuccessStatusCode)
+                    throw new Exception("Append failed: " + appendResp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+
+
+				// flush url to commit file
+                var flushUrl = baseUrl + "?action=flush&position=" + fs.Length;
+
+				// create request message with flush url, PATCH method
+                var flushReq = new HttpRequestMessage(HttpMethod.Patch, flushUrl);
+
+				// send to commit
+                var flushResp = _httpClient.SendAsync(flushReq).GetAwaiter().GetResult();
+
+				// check response code
+                if (!flushResp.IsSuccessStatusCode)
+                    throw new Exception("Flush failed: " + flushResp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                }
+        }
+        #endregion
+
+    }
+}]]></sourceCode>
+                                        </file>
+                                    </folder>
+                                    <folder name="ServiceFactory">
+                                        <file name="ServiceFactory.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                            <sourceCode><![CDATA[#region using directives
+using System;
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using OneStreamWorkspacesApi;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class ServiceFactory : IWsAssemblyServiceFactory
+	{
+        public IWsAssemblyServiceBase CreateWsAssemblyServiceInstance(SessionInfo si, BRGlobals brGlobals,
+            DashboardWorkspace workspace, WsAssemblyServiceType wsAssemblyServiceType, string itemName)
+        {
+            try
+            {
+                return wsAssemblyServiceType switch
+                {
+					WsAssemblyServiceType.Component => new ComponentService(),
+                    WsAssemblyServiceType.Dashboard => new DashboardService(),					
+                    WsAssemblyServiceType.DataManagementStep => new DMStepService(),
+                    WsAssemblyServiceType.DataSet => new DataSetService(),
+                    WsAssemblyServiceType.DynamicGrid => new DynamicGridService(),
+                    WsAssemblyServiceType.XFBRString => new XFBRService(),						
+                    _ => throw new NotSupportedException(
+                                $"Unsupported service type: {wsAssemblyServiceType}")
+                };				
+				
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+	}
+}
+]]></sourceCode>
+                                        </file>
+                                        <folder name="FactoryServices">
+                                            <file name="ComponentService.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Unknown" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using System;
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using OneStreamWorkspacesApi.V800;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class ComponentService : IWsasComponentV800
+	{
+        public XFSelectionChangedTaskResult ProcessComponentSelectionChanged(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardExtenderArgs args)
+        {
+            try
+            {
+                if (brGlobals == null || workspace == null || args?.SelectionChangedTaskInfo == null) return null;
+
+                return args.FunctionName switch
+                {
+                    "ChangeAdminPage" => new ComponentController(si).ChangeAdminPage(workspace, args),
+                    "SetActiveInstance" => new ComponentController(si).SetActiveInstance(workspace, args),
+                    _ => throw new NotImplementedException($"Function name '{args.FunctionName}' is not assigned to a dashboard component.")
+                };
+
+ 
+
+            }
+            catch (Exception ex)
+            {
+				throw new XFException(si, ex);
+            }
+        }
+	}
+}
+]]></sourceCode>
+                                            </file>
+                                            <file name="DashboardService.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Unknown" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using Microsoft.CSharp;
+using OneStream.Finance.Database;
+using OneStream.Finance.Engine;
+using OneStream.Shared.Common;
+using OneStream.Shared.Database;
+using OneStream.Shared.Engine;
+using OneStream.Shared.Wcf;
+using OneStream.Stage.Database;
+using OneStream.Stage.Engine;
+using OneStreamWorkspacesApi;
+using OneStreamWorkspacesApi.V800;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    public class DashboardService : IWsasDashboardV800
+    {
+        public XFLoadDashboardTaskResult ProcessLoadDashboardTask(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardExtenderArgs args)
+        {
+            try
+            {
+                if (brGlobals == null || workspace == null || args?.LoadDashboardTaskInfo == null) return null;
+
+                if (args.LoadDashboardTaskInfo.Reason != LoadDashboardReasonType.Initialize
+                    || args.LoadDashboardTaskInfo.Action != LoadDashboardActionType.BeforeFirstGetParameters) return null;
+
+                return args.FunctionName switch
+                {
+                    "OnloadAdministration" => OnloadAdministration(si, workspace, args),
+                    _ => throw new NotImplementedException($"Function name '{args.FunctionName}' is not assigned to a dashboard onload.")
+                };
+
+
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+
+        #region onload of administration dashboard
+        private XFLoadDashboardTaskResult OnloadAdministration(SessionInfo si, DashboardWorkspace workspace, DashboardExtenderArgs args)
+        {
+
+            // main content page parameter
+            string contentPage = HelperMethods.GetParameterName(SolutionSettings.ParamMainContent);
+            
+            // navigation menu parameter
+            string navMenuParam = HelperMethods.GetParameterName(SolutionSettings.ParamNavMenuItems);
+
+            // active instance 
+            string activeInstance = HelperMethods.GetParameter(si, workspace.WorkspaceID, HelperMethods.GetParameterName(SolutionSettings.ParamActiveInstance));
+
+            // get default page from navigation parameter
+            string defaultPage = HelperMethods.GetParameterDefaultValue(si, navMenuParam, workspace.WorkspaceID);
+
+            var loadDashboardTaskResult = new XFLoadDashboardTaskResult();
+            loadDashboardTaskResult.ChangeCustomSubstVarsInDashboard = true;
+            loadDashboardTaskResult.ModifiedCustomSubstVars.Add(contentPage, defaultPage);  // default content page
+
+            // set selected memu page to be the same as the default content page
+            loadDashboardTaskResult.ModifiedCustomSubstVars.Add(SolutionSettings.ParamNavMenuBound, defaultPage);
+
+            // add settings type based on the default content page
+            var pageSplit = defaultPage.Split('_');
+
+            if (pageSplit.Length >= 2)
+                loadDashboardTaskResult.ModifiedCustomSubstVars.Add(SolutionSettings.SettingsType, HelperMethods.ParseEnum<SettingsType>(pageSplit[1]).ToString());
+
+            // add active instance
+            if (!string.IsNullOrEmpty(activeInstance))
+                loadDashboardTaskResult.ModifiedCustomSubstVars.Add(HelperMethods.GetParameterName(SolutionSettings.ParamInstances), activeInstance);
+
+            return loadDashboardTaskResult;
+
+        }
+        #endregion
+
+    }
+}
+]]></sourceCode>
+                                            </file>
+                                            <file name="DataSetService.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using OneStreamWorkspacesApi.V800;
+using System;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    public class DataSetService : IWsasDataSetV800
+    {
+        public object GetDataSet(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardDataSetArgs args)
+        {
+            try
+            {
+                if (brGlobals == null && workspace == null && args == null) return null;
+
+                return args.DataSetName switch
+                {
+                    "GetNavigationMenu" => new NavigationMenuAdapter(si).GetMenu(args, workspace),
+                    _ => throw new NotImplementedException($"Function name '{args.DataSetName}' is not assigned to a Data Set method.")
+                };
+
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+    }
+}
+]]></sourceCode>
+                                            </file>
+                                            <file name="DMStepService.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Unknown" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using OneStreamWorkspacesApi.V800;
+using System;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class DMStepService : IWsasDataManagementStepV800
+	{
+        public void ProcessDataManagementStep(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, ExtenderArgs args)
+        {
+            try
+            {
+                if (brGlobals == null && workspace == null && args?.DataMgmtArgs == null) return;
+
+                #region upload file to fabric
+                if (args.DataMgmtArgs.CurrentStep.Step.Name.XFEqualsIgnoreCase("UploadFileToFabric"))
+                {
+                    // create instance of class to manage processes and execute workflow process
+                    new Automation(si, args).UploadFileToFabric();
+                }
+                #endregion
+
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+	}
+}
+]]></sourceCode>
+                                            </file>
+                                            <file name="DynamicGridService.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Compile" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Microsoft.CSharp;
+using OneStream.Finance.Database;
+using OneStream.Finance.Engine;
+using OneStream.Shared.Common;
+using OneStream.Shared.Database;
+using OneStream.Shared.Engine;
+using OneStream.Shared.Wcf;
+using OneStream.Stage.Database;
+using OneStream.Stage.Engine;
+using OneStream.Data.DataFrame;
+using OneStream.Data.DataFrame.Abstractions;
+using OneStreamWorkspacesApi;
+using OneStreamWorkspacesApi.V800;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+	public class DynamicGridService : IWsasDynamicGridV800
+	{
+        public XFDynamicGridGetDataResult GetDynamicGridData(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardDynamicGridArgs args)
+        {
+            try
+            {
+                if (brGlobals == null || workspace == null || args == null) return null;
+
+                return args.Component.Name switch
+                {
+                    // get configuration dynamic grid
+                    $"{SolutionSettings.DynamicGridConfig}_{SolutionSettings.SolutionCode}" => new ConfigGrid().GetDynamicGridData(si, brGlobals, workspace, args),
+                    _ => throw new NotImplementedException($"Grid not found name [{args.Component.Name}] is not assigned to a method.")
+                };				
+
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+
+        public XFDynamicGridSaveDataResult SaveDynamicGridData(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardDynamicGridArgs args)
+        {
+            try
+            {
+
+                if (brGlobals == null || workspace == null || args == null) return null;
+
+                return args.Component.Name switch
+                {
+                    // configuration grid save
+                    $"{SolutionSettings.DynamicGridConfig}_{SolutionSettings.SolutionCode}" => new ConfigGrid().SaveDynamicGridData(si, brGlobals, workspace, args),
+                    _ => throw new NotImplementedException($"Grid not found name [{args.Component.Name}] is not assigned to a method.")
+                };
+
+
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+	}
+}
+]]></sourceCode>
+                                            </file>
+                                            <file name="XFBRService.cs" fileType="CSharp" businessRuleType="Unknown" compilerActionType="Unknown" isEncrypted="false">
+                                                <sourceCode><![CDATA[#region using directives
+using System;
+using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
+using OneStreamWorkspacesApi.V800;
+#endregion
+
+namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
+{
+    public class XFBRService : IWsasXFBRStringV800
+    {
+        public string GetXFBRString(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardStringFunctionArgs args)
+        {
+            try
+            {
+                if (brGlobals == null && workspace == null && args == null) return null;
+
+                return args.FunctionName switch
+                {
+                    "GetActiveInstanceName" => new XFBRController(si).GetActiveInstanceName(workspace),
+                    _ => throw new NotImplementedException($"Function name '{args.FunctionName}' is not being managed.")
+                };
+
+            }
+            catch (Exception ex)
+            {
+                throw new XFException(si, ex);
+            }
+        }
+    }
+}
+]]></sourceCode>
+                                            </file>
+                                        </folder>
+                                    </folder>
+                                </files>
+                            </workspaceAssembly>
+                        </workspaceAssemblies>
+                        <cubeViewGroups />
+                        <webPackageGroups>
+                            <webPackages />
+                        </webPackageGroups>
+                        <dataManagementGroups />
+                    </maintenanceUnit>
+                    <maintenanceUnit name="Fabric Integration (FABINT)" description="" accessGroup="Everyone" maintenanceGroup="Everyone" wsAssemblyService="IntCode.ServiceFactory" category="">
+                        <fileResources />
+                        <stringResources />
+                        <parameters>
+                            <parameter name="IntegrationActiveInstance_FABINT" description="" userPrompt="" parameterType="LiteralValue" sortOrder="0">
+                                <defaultValue>1</defaultValue>
+                                <resultFormatStringType>Default</resultFormatStringType>
+                                <resultCustomFormatString></resultCustomFormatString>
+                                <parameterCommandType>Unknown</parameterCommandType>
+                                <sqlQuery></sqlQuery>
+                                <dbLocation>Application</dbLocation>
+                                <externalDBConnName></externalDBConnName>
+                                <methodType>Unknown</methodType>
+                                <methodQuery></methodQuery>
+                                <resultsTableName></resultsTableName>
+                                <displayMember></displayMember>
+                                <valueMember></valueMember>
+                                <displayItems></displayItems>
+                                <valueItems></valueItems>
+                                <cubeName></cubeName>
+                                <dimType></dimType>
+                                <dimName></dimName>
+                                <memberFilter></memberFilter>
+                            </parameter>
+                            <parameter name="IntegrationConfigData_FABINT" description="Integration Configuration Data (stored in JSON)" userPrompt="" parameterType="LiteralValue" sortOrder="0">
+                                <defaultValue>[{"Instance":1,"KeyName":"OAUTH_TOKEN_URL","KeyValue":"https://login.microsoftonline.com/1e355c04-e0a4-42ed-8e2d-7351591f0ef1/oauth2/v2.0/token","Description":"OAuth Token URL"},{"Instance":1,"KeyName":"OAUTH_CLIENT_ID","KeyValue":"1f4b2cd6-6090-4a77-af5c-49e44df88d19","Description":"OAuth Client ID"},{"Instance":1,"KeyName":"OAUTH_CLIENT_SECRET","KeyValue":"FABRIC-OAUTH2-SECRET","Description":"OAuth Client Secret Name (CAT)"},{"Instance":1,"KeyName":"OAUTH_SCOPE","KeyValue":"https://storage.azure.com/.default","Description":"OAuth Scope"},{"Instance":1,"KeyName":"OAUTH_GRANT_TYPE","KeyValue":"client_credentials","Description":"OAuth Grant Type"},{"Instance":1,"KeyName":"DATA_URL","KeyValue":"https://onelake.dfs.fabric.microsoft.com/b1ad788c-3b51-40ee-a18a-7ac62e366011/8e365d31-bb55-4f16-b128-16e410f809ea/Files/onestream/","Description":"Fabric OneLake URL"},{"Instance":8888,"KeyName":"DEBUG_PROCESS_FILE_UPLOAD","KeyValue":"true","Description":"Debug File Upload Process"},{}]</defaultValue>
+                                <resultFormatStringType>Default</resultFormatStringType>
+                                <resultCustomFormatString></resultCustomFormatString>
+                                <parameterCommandType>Unknown</parameterCommandType>
+                                <sqlQuery></sqlQuery>
+                                <dbLocation>Application</dbLocation>
+                                <externalDBConnName></externalDBConnName>
+                                <methodType>Unknown</methodType>
+                                <methodQuery></methodQuery>
+                                <resultsTableName></resultsTableName>
+                                <displayMember></displayMember>
+                                <valueMember></valueMember>
+                                <displayItems></displayItems>
+                                <valueItems></valueItems>
+                                <cubeName></cubeName>
+                                <dimType></dimType>
+                                <dimName></dimName>
+                                <memberFilter></memberFilter>
+                            </parameter>
+                            <parameter name="IntegrationInstance_FABINT" description="Instance information" userPrompt="" parameterType="DelimitedList" sortOrder="0">
+                                <defaultValue>1</defaultValue>
+                                <resultFormatStringType>Default</resultFormatStringType>
+                                <resultCustomFormatString></resultCustomFormatString>
+                                <parameterCommandType>Unknown</parameterCommandType>
+                                <sqlQuery></sqlQuery>
+                                <dbLocation>Application</dbLocation>
+                                <externalDBConnName></externalDBConnName>
+                                <methodType>Unknown</methodType>
+                                <methodQuery></methodQuery>
+                                <resultsTableName></resultsTableName>
+                                <displayMember></displayMember>
+                                <valueMember></valueMember>
+                                <displayItems>Fabric</displayItems>
+                                <valueItems>1</valueItems>
+                                <cubeName></cubeName>
+                                <dimType></dimType>
+                                <dimName></dimName>
+                                <memberFilter></memberFilter>
+                            </parameter>
+                            <parameter name="IntegrationKeyName_FABINT" description="Configuration Keys ( Don't Change Values )" userPrompt="" parameterType="DelimitedList" sortOrder="0">
+                                <defaultValue></defaultValue>
+                                <resultFormatStringType>Default</resultFormatStringType>
+                                <resultCustomFormatString></resultCustomFormatString>
+                                <parameterCommandType>Unknown</parameterCommandType>
+                                <sqlQuery></sqlQuery>
+                                <dbLocation>Application</dbLocation>
+                                <externalDBConnName></externalDBConnName>
+                                <methodType>Unknown</methodType>
+                                <methodQuery></methodQuery>
+                                <resultsTableName></resultsTableName>
+                                <displayMember></displayMember>
+                                <valueMember></valueMember>
+                                <displayItems>OAUTH_TOKEN_URL,OAUTH_CLIENT_ID,OAUTH_CLIENT_SECRET,OAUTH_SCOPE,OAUTH_GRANT_TYPE,DATA_URL</displayItems>
+                                <valueItems>OAUTH_TOKEN_URL,OAUTH_CLIENT_ID,OAUTH_CLIENT_SECRET,OAUTH_SCOPE,OAUTH_GRANT_TYPE,DATA_URL</valueItems>
+                                <cubeName></cubeName>
+                                <dimType></dimType>
+                                <dimName></dimName>
+                                <memberFilter></memberFilter>
+                            </parameter>
+                            <parameter name="MainContentPage_FABINT" description="" userPrompt="" parameterType="InputValue" sortOrder="0">
+                                <defaultValue></defaultValue>
+                                <resultFormatStringType>Default</resultFormatStringType>
+                                <resultCustomFormatString></resultCustomFormatString>
+                                <parameterCommandType>Unknown</parameterCommandType>
+                                <sqlQuery></sqlQuery>
+                                <dbLocation>Application</dbLocation>
+                                <externalDBConnName></externalDBConnName>
+                                <methodType>Unknown</methodType>
+                                <methodQuery></methodQuery>
+                                <resultsTableName></resultsTableName>
+                                <displayMember></displayMember>
+                                <valueMember></valueMember>
+                                <displayItems></displayItems>
+                                <valueItems></valueItems>
+                                <cubeName></cubeName>
+                                <dimType></dimType>
+                                <dimName></dimName>
+                                <memberFilter></memberFilter>
+                            </parameter>
+                            <parameter name="NavigationMenuItems_FABINT" description="" userPrompt="" parameterType="DelimitedList" sortOrder="0">
+                                <defaultValue>1000_Config_Settings_FABINT</defaultValue>
+                                <resultFormatStringType>Default</resultFormatStringType>
+                                <resultCustomFormatString></resultCustomFormatString>
+                                <parameterCommandType>Unknown</parameterCommandType>
+                                <sqlQuery></sqlQuery>
+                                <dbLocation>Application</dbLocation>
+                                <externalDBConnName></externalDBConnName>
+                                <methodType>Unknown</methodType>
+                                <methodQuery></methodQuery>
+                                <resultsTableName></resultsTableName>
+                                <displayMember></displayMember>
+                                <valueMember></valueMember>
+                                <displayItems>API Settings,Debug Settings,Global Settings,Set Active Instance</displayItems>
+                                <valueItems>1000_Config_Settings_FABINT,1030_Debug_Settings_FABINT,1050_Global_Settings_FABINT,2000_SetActiveInstance_FABINT</valueItems>
+                                <cubeName></cubeName>
+                                <dimType></dimType>
+                                <dimName></dimName>
+                                <memberFilter></memberFilter>
+                            </parameter>
+                            <parameter name="ParamFlag_FABINT" description="True/False Settings ( Don't Change Values )" userPrompt="" parameterType="DelimitedList" sortOrder="0">
+                                <defaultValue>False</defaultValue>
+                                <resultFormatStringType>Default</resultFormatStringType>
+                                <resultCustomFormatString></resultCustomFormatString>
+                                <parameterCommandType>Unknown</parameterCommandType>
+                                <sqlQuery></sqlQuery>
+                                <dbLocation>Application</dbLocation>
+                                <externalDBConnName></externalDBConnName>
+                                <methodType>Unknown</methodType>
+                                <methodQuery></methodQuery>
+                                <resultsTableName></resultsTableName>
+                                <displayMember></displayMember>
+                                <valueMember></valueMember>
+                                <displayItems>Yes, No</displayItems>
+                                <valueItems>true,false</valueItems>
+                                <cubeName></cubeName>
+                                <dimType></dimType>
+                                <dimName></dimName>
+                                <memberFilter></memberFilter>
+                            </parameter>
+                        </parameters>
+                        <adapters>
+                            <adapter name="da_NavigationMenu_FABINT" description="" commandType="Method">
+                                <templateParameterValues></templateParameterValues>
+                                <brText1></brText1>
+                                <brText2></brText2>
+                                <cubeViewName></cubeViewName>
+                                <dataTablePerCubeViewRow>true</dataTablePerCubeViewRow>
+                                <sqlQuery></sqlQuery>
+                                <dbLocation>Application</dbLocation>
+                                <externalDBConnName></externalDBConnName>
+                                <methodType>BusinessRule</methodType>
+                                <methodQuery>{WSMU}{GetNavigationMenu}{SelectedItem=|!Navigation_MenuSelection!|}</methodQuery>
+                                <resultsTableName></resultsTableName>
+                                <DashboardAdapterOptions>
+                                    <CubeViewDataTableOptions>
+                                        <IncludeTitle>false</IncludeTitle>
+                                        <IncludeHeaderLeftLabel1>false</IncludeHeaderLeftLabel1>
+                                        <IncludeHeaderLeftLabel2>false</IncludeHeaderLeftLabel2>
+                                        <IncludeHeaderLeftLabel3>false</IncludeHeaderLeftLabel3>
+                                        <IncludeHeaderLeftLabel4>false</IncludeHeaderLeftLabel4>
+                                        <IncludeHeaderCenterLabel1>false</IncludeHeaderCenterLabel1>
+                                        <IncludeHeaderCenterLabel2>false</IncludeHeaderCenterLabel2>
+                                        <IncludeHeaderCenterLabel3>false</IncludeHeaderCenterLabel3>
+                                        <IncludeHeaderCenterLabel4>false</IncludeHeaderCenterLabel4>
+                                        <IncludeHeaderRightLabel1>false</IncludeHeaderRightLabel1>
+                                        <IncludeHeaderRightLabel2>false</IncludeHeaderRightLabel2>
+                                        <IncludeHeaderRightLabel3>false</IncludeHeaderRightLabel3>
+                                        <IncludeHeaderRightLabel4>false</IncludeHeaderRightLabel4>
+                                        <IncludePovCube>true</IncludePovCube>
+                                        <IncludePovEntity>true</IncludePovEntity>
+                                        <IncludePovParent>false</IncludePovParent>
+                                        <IncludePovCons>false</IncludePovCons>
+                                        <IncludePovScenario>true</IncludePovScenario>
+                                        <IncludePovTime>true</IncludePovTime>
+                                        <IncludePovView>true</IncludePovView>
+                                        <IncludePovAccount>false</IncludePovAccount>
+                                        <IncludePovFlow>false</IncludePovFlow>
+                                        <IncludePovOrigin>false</IncludePovOrigin>
+                                        <IncludePovIC>false</IncludePovIC>
+                                        <IncludePovUD1>false</IncludePovUD1>
+                                        <IncludePovUD2>false</IncludePovUD2>
+                                        <IncludePovUD3>false</IncludePovUD3>
+                                        <IncludePovUD4>false</IncludePovUD4>
+                                        <IncludePovUD5>false</IncludePovUD5>
+                                        <IncludePovUD6>false</IncludePovUD6>
+                                        <IncludePovUD7>false</IncludePovUD7>
+                                        <IncludePovUD8>false</IncludePovUD8>
+                                        <IncludeMemberDetails>false</IncludeMemberDetails>
+                                        <IncludeRowNavigationLink>false</IncludeRowNavigationLink>
+                                        <IncludeHasDataStatus>true</IncludeHasDataStatus>
+                                        <IncludeAnnotation>false</IncludeAnnotation>
+                                        <IncludeAssumptions>false</IncludeAssumptions>
+                                        <IncludeAuditComment>false</IncludeAuditComment>
+                                        <IncludeFootnote>false</IncludeFootnote>
+                                        <IncludeVarianceExplanation>false</IncludeVarianceExplanation>
+                                    </CubeViewDataTableOptions>
+                                    <CubeViewMDDataTableOptions>
+                                        <AddStartEndCalendarTime>false</AddStartEndCalendarTime>
+                                        <EntityTextType>3000</EntityTextType>
+                                        <ConsolidationTextType>3000</ConsolidationTextType>
+                                        <ScenarioTextType>3000</ScenarioTextType>
+                                        <TimeTextType>3000</TimeTextType>
+                                        <ViewTextType>3000</ViewTextType>
+                                        <AccountTextType>3000</AccountTextType>
+                                        <FlowTextType>3000</FlowTextType>
+                                        <OriginTextType>3000</OriginTextType>
+                                        <IcTextType>3000</IcTextType>
+                                        <Ud1TextType>3000</Ud1TextType>
+                                        <Ud2TextType>3000</Ud2TextType>
+                                        <Ud3TextType>3000</Ud3TextType>
+                                        <Ud4TextType>3000</Ud4TextType>
+                                        <Ud5TextType>3000</Ud5TextType>
+                                        <Ud6TextType>3000</Ud6TextType>
+                                        <Ud7TextType>3000</Ud7TextType>
+                                        <Ud8TextType>3000</Ud8TextType>
+                                        <DimensionType1>-1</DimensionType1>
+                                        <MemberFilter1 />
+                                        <DimensionType2>-1</DimensionType2>
+                                        <MemberFilter2 />
+                                        <DimensionLevel>Unknown</DimensionLevel>
+                                    </CubeViewMDDataTableOptions>
+                                    <BiBlendDataTableOptions>
+                                        <TableInfo />
+                                        <GroupBy />
+                                        <DataFieldAggregationTypes />
+                                        <WhereClause />
+                                    </BiBlendDataTableOptions>
+                                </DashboardAdapterOptions>
+                            </adapter>
+                        </adapters>
+                        <components>
+                            <component name="btn_SetActiveInstance_FABINT" description="" xfText="Set Active Instance" toolTip="" componentType="Button" templateParameterValues="" brText1="" brText2="" boundParameterName="" paramValueForButtonClick="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="ExecuteDashboardExtenderBusinessRule" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+                                <displayFormat>BackgroundColor = #FF5564FF, Bold = True, FontSize = 16, Height = 40, HorizontalAlignment = Left, HoverColor = #FFB6BDFF, RoundedBorders = True, TextColor = White, Width = 160</displayFormat>
+                                <selectionChangedTaskArgs>{WSMU}{SetActiveInstance}{}</selectionChangedTaskArgs>
+                                <dashboardsToRedraw>2000_SetActiveInstance_FABINT</dashboardsToRedraw>
+                                <componentDefinition>
+                                    <XFButtonDefinition ButtonType="Standard">
+                                        <ImageFileSourceType>Unknown</ImageFileSourceType>
+                                        <ImageUrlOrFullFileName />
+                                        <PageNumber />
+                                        <ExcelSheet />
+                                        <ExcelNamedRange />
+                                    </XFButtonDefinition>
+                                </componentDefinition>
+                                <adapterMembers />
+                            </component>
+                            <component name="btn_SftpTestConn_FABINT" description="" xfText="Test Connection" toolTip="" componentType="Button" templateParameterValues="" brText1="" brText2="" boundParameterName="" paramValueForButtonClick="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="ExecuteDashboardExtenderBusinessRule" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+                                <displayFormat>BackgroundColor = #FF5564FF, Bold = True, FontSize = 16, Height = 40, HorizontalAlignment = Left, HoverColor = #FFB6BDFF, RoundedBorders = True, TextColor = White, Width = 160</displayFormat>
+                                <selectionChangedTaskArgs>{WSMU}{SftpTestConnection}{}</selectionChangedTaskArgs>
+                                <dashboardsToRedraw>3000_Sftp_TestConn_FABINT</dashboardsToRedraw>
+                                <dashboardsToShow>3200_Sftp_TestConn_Results_FABINT</dashboardsToShow>
+                                <componentDefinition>
+                                    <XFButtonDefinition ButtonType="Standard">
+                                        <ImageFileSourceType>Unknown</ImageFileSourceType>
+                                        <ImageUrlOrFullFileName />
+                                        <PageNumber />
+                                        <ExcelSheet />
+                                        <ExcelNamedRange />
+                                    </XFButtonDefinition>
+                                </componentDefinition>
+                                <adapterMembers />
+                            </component>
+                            <component name="cbx_IntegationInstance_FABINT" description="" xfText="Select Instance:" toolTip="" componentType="ComboBox" templateParameterValues="" brText1="" brText2="" boundParameterName="IntegrationInstance_FABINT" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+                                <displayFormat>Height = 25, HorizontalAlignment = Left, LabelBold = True, LabelFontSize = 16, LabelPosition = Left, ShowSearch = False, Width = 230</displayFormat>
+                                <dashboardsToRedraw>1200_ConfigDynamicGrid_FABINT</dashboardsToRedraw>
+                                <adapterMembers />
+                            </component>
+                            <component name="dg_ConfigSettings_FABINT" description=" " xfText="" toolTip="" componentType="DynamicGrid" templateParameterValues="" brText1="" brText2="" boundParameterName="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="NoAction" selectionChangedNavigationType="NoAction">
+                                <componentDefinition>
+                                    <XFDynamicGridDefinition>
+                                        <FilterMode>Popup</FilterMode>
+                                        <DefaultForColumnsAreVisible>true</DefaultForColumnsAreVisible>
+                                        <DefaultForAllowColumnUpdates>true</DefaultForAllowColumnUpdates>
+                                        <ShowTitleHeader>true</ShowTitleHeader>
+                                        <ShowTitle>true</ShowTitle>
+                                        <ShowColumnSettingsButton>false</ShowColumnSettingsButton>
+                                        <ShowDeselectAllButton>false</ShowDeselectAllButton>
+                                        <ShowDataManipulationButtons>true</ShowDataManipulationButtons>
+                                        <ShowAddRowButton>true</ShowAddRowButton>
+                                        <ShowRemoveRowButton>false</ShowRemoveRowButton>
+                                        <ShowCancelButton>true</ShowCancelButton>
+                                        <ShowSaveButton>true</ShowSaveButton>
+                                        <ProcessSelectionChangedForInserts>false</ProcessSelectionChangedForInserts>
+                                        <AllowInserts>true</AllowInserts>
+                                        <AllowDeletes>false</AllowDeletes>
+                                        <RetainTableColumnOrder>true</RetainTableColumnOrder>
+                                        <ReadOnlyTextColor>
+                                            <Name />
+                                            <Value>16777215</Value>
+                                        </ReadOnlyTextColor>
+                                        <ColumnNameForBoundParameter />
+                                        <DefaultForShowSearch>false</DefaultForShowSearch>
+                                        <AllowMultiselect>false</AllowMultiselect>
+                                        <RowsPerPage>100</RowsPerPage>
+                                        <SaveState>false</SaveState>
+                                        <VarySaveStateBy>Unknown</VarySaveStateBy>
+                                        <DynamicGridFormat />
+                                    </XFDynamicGridDefinition>
+                                </componentDefinition>
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 0_Frame_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="0_Frame_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 0_Frame_FABINT_OnePlace" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="0_Frame_FABINT_OnePlace" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 1000_Config_Settings_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="1000_Config_Settings_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 1000_NavigationToolBar_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="1000_NavigationToolBar_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 1030_Debug_Settings_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="1030_Debug_Settings_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 1050_Global_Settings_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="1050_Global_Settings_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 1100_ConfigSelector_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="1100_ConfigSelector_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 1100_NavigationMenu_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="1100_NavigationMenu_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 1200_ConfigDynamicGrid_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="1200_ConfigDynamicGrid_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 2000_MainContent_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="2000_MainContent_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 2000_SetActiveInstance_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="2000_SetActiveInstance_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="Embedded 9999_Empty_FABINT" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="9999_Empty_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="emd_MainContent_FABINT" description="Main Content Page" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="|!MainContentPage_FABINT!|" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="lbl_ActiveInstance_FABINT" description="" xfText="Active Instance: XFBR(WSMU,GetActiveInstanceName)" toolTip="" componentType="Label" templateParameterValues="" brText1="" brText2="">
+                                <displayFormat>Height = 40, LabelBold = True, LabelFontSize = 16, VerticalAlignment = Top</displayFormat>
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="lbl_ActiveInstanceTitle_FABINT" description="" xfText="Set Active Instance" toolTip="" componentType="Label" templateParameterValues="" brText1="" brText2="">
+                                <displayFormat>LabelBold = True, LabelFontSize = 18, VerticalAlignment = Top</displayFormat>
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="lbl_SettingsTitle_FABINT" description="" xfText="|!TitleName!| Settings" toolTip="" componentType="Label" templateParameterValues="" brText1="" brText2="">
+                                <displayFormat>LabelBold = True, LabelFontSize = 18, VerticalAlignment = Top</displayFormat>
+                                <componentDefinition />
+                                <adapterMembers />
+                            </component>
+                            <component name="mnu_NavigationMenu_FABINT" description="" xfText="" toolTip="" componentType="Menu" templateParameterValues="" brText1="" brText2="" boundParameterName="Navigation_MenuSelection" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="ExecuteDashboardExtenderBusinessRule" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+                                <displayFormat>BorderColor = Black, FontSize = 16, HoverColor = OSLighterGray, IsHorizontalOrientation = True</displayFormat>
+                                <selectionChangedTaskArgs>{WSMU}{ChangeAdminPage}{}</selectionChangedTaskArgs>
+                                <dashboardsToRedraw>1100_NavigationMenu_FABINT,2000_MainContent_FABINT</dashboardsToRedraw>
+                                <componentDefinition>
+                                    <XFMenuDefinition AutoOpen="true" ShowDownArrow="true" />
+                                </componentDefinition>
+                                <adapterMembers>
+                                    <adapterMember name="da_NavigationMenu_FABINT" />
+                                </adapterMembers>
+                            </component>
+                            <component name="txtb_Process_Log_FABINT" description="" xfText="|!LogMessage!|" toolTip="" componentType="TextBox" templateParameterValues="" brText1="" brText2="" boundParameterName="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="NoAction" selectionChangedNavigationType="NoAction">
+                                <displayFormat>Bold = True, BorderThickness = 0, HorizontalAlignment = Left, IsReadOnly = True, LabelBold = True, LabelFontFamily = [Cascadia Code], LabelFontSize = 14, LabelPosition = Left, LabelTextColor = DarkBlue, VerticalAlignment = Top</displayFormat>
+                                <componentDefinition>
+                                    <XFTextBoxDefinition>
+                                        <AllowRichText>false</AllowRichText>
+                                        <EnableSpellCheck>false</EnableSpellCheck>
+                                        <Multiline>true</Multiline>
+                                    </XFTextBoxDefinition>
+                                </componentDefinition>
+                                <adapterMembers />
+                            </component>
+                        </components>
+                        <dashboardGroups>
+                            <dashboardGroup name="Navigation (INT)" description="" accessGroup="Administrators">
+                                <dashboards>
+                                    <dashboard name="0_Frame_FABINT" description="" pageCaption="" dashboardType="Embedded" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions>
+                                                    <ColumnDefinition ColumnType="Component" Width="*" />
+                                                </ColumnDefinitions>
+                                                <RowDefinitions>
+                                                    <RowDefinition RowType="Component" Height="Auto" />
+                                                    <RowDefinition RowType="Component" Height="*" />
+                                                </RowDefinitions>
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="Embedded 1000_NavigationToolBar_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                            <componentMember name="Embedded 2000_MainContent_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="1000_NavigationToolBar_FABINT" description="" pageCaption="" dashboardType="Unknown" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <displayFormat>BackgroundColor = OSLighterGray</displayFormat>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions>
+                                                    <ColumnDefinition ColumnType="Component" Width="Auto" />
+                                                </ColumnDefinitions>
+                                                <RowDefinitions>
+                                                    <RowDefinition RowType="Component" Height="*" />
+                                                </RowDefinitions>
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="Embedded 1100_NavigationMenu_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="1100_NavigationMenu_FABINT" description="" pageCaption="" dashboardType="Embedded" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <displayFormat>BackgroundColor = OSLighterGray, BorderPaddingLeft = 2</displayFormat>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions>
+                                                    <ColumnDefinition ColumnType="Component" Width="Auto" />
+                                                </ColumnDefinitions>
+                                                <RowDefinitions>
+                                                    <RowDefinition RowType="Component" Height="*" />
+                                                </RowDefinitions>
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="mnu_NavigationMenu_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="2000_MainContent_FABINT" description="" pageCaption="" dashboardType="Unknown" layoutType="Uniform" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <displayFormat>BorderPaddingTop = 10</displayFormat>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions />
+                                                <RowDefinitions />
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="emd_MainContent_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="9999_Empty_FABINT" description="" pageCaption="" dashboardType="Unknown" layoutType="Uniform" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions />
+                                                <RowDefinitions />
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers />
+                                    </dashboard>
+                                </dashboards>
+                            </dashboardGroup>
+                            <dashboardGroup name="OnePlace (INT)" description="" accessGroup="Administrators">
+                                <dashboards>
+                                    <dashboard name="0_Frame_FABINT_OnePlace" description="Fabric Integration Administration" pageCaption="" dashboardType="TopLevelWithoutParameterPrompts" layoutType="Uniform" isInitiallyVisible="true" loadDashboardTaskType="ExecuteDashboardExtenderBROnce">
+                                        <loadDashboardTaskArgs>{WSMU}{OnloadAdministration}{}</loadDashboardTaskArgs>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions />
+                                                <RowDefinitions />
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="Embedded 0_Frame_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                </dashboards>
+                            </dashboardGroup>
+                            <dashboardGroup name="Solution Config (INT)" description="" accessGroup="Administrators">
+                                <dashboards>
+                                    <dashboard name="1000_Config_Settings_FABINT" description="" pageCaption="Configuration Settings" dashboardType="Embedded" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <displayFormat>BorderPaddingLeft = 2, BorderPaddingTop = 10</displayFormat>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions>
+                                                    <ColumnDefinition ColumnType="Component" Width="Auto" />
+                                                </ColumnDefinitions>
+                                                <RowDefinitions>
+                                                    <RowDefinition RowType="Component" Height="70" />
+                                                    <RowDefinition RowType="Component" Height="Auto" />
+                                                </RowDefinitions>
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="Embedded 1100_ConfigSelector_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                            <componentMember name="Embedded 1200_ConfigDynamicGrid_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="1030_Debug_Settings_FABINT" description="" pageCaption="Configuration Settings" dashboardType="Embedded" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <displayFormat>BorderPaddingLeft = 2, BorderPaddingTop = 10</displayFormat>
+                                        <literalParameterValues>TitleName=Debug &amp; Process, , SettingsType=Debug</literalParameterValues>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions>
+                                                    <ColumnDefinition ColumnType="Component" Width="Auto" />
+                                                </ColumnDefinitions>
+                                                <RowDefinitions>
+                                                    <RowDefinition RowType="Component" Height="40" />
+                                                    <RowDefinition RowType="Component" Height="Auto" />
+                                                </RowDefinitions>
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="lbl_SettingsTitle_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                            <componentMember name="Embedded 1200_ConfigDynamicGrid_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="1050_Global_Settings_FABINT" description="" pageCaption="Configuration Settings" dashboardType="Embedded" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <displayFormat>BorderPaddingLeft = 2, BorderPaddingTop = 10</displayFormat>
+                                        <literalParameterValues>TitleName=Global, SettingsType=Global</literalParameterValues>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions>
+                                                    <ColumnDefinition ColumnType="Component" Width="Auto" />
+                                                </ColumnDefinitions>
+                                                <RowDefinitions>
+                                                    <RowDefinition RowType="Component" Height="40" />
+                                                    <RowDefinition RowType="Component" Height="Auto" />
+                                                </RowDefinitions>
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="lbl_SettingsTitle_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                            <componentMember name="Embedded 1200_ConfigDynamicGrid_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="1100_ConfigSelector_FABINT" description="" pageCaption="" dashboardType="Unknown" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <literalParameterValues>TitleName=API, , SettingsType=Config</literalParameterValues>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions>
+                                                    <ColumnDefinition ColumnType="Component" Width="*" />
+                                                </ColumnDefinitions>
+                                                <RowDefinitions>
+                                                    <RowDefinition RowType="Component" Height="*" />
+                                                    <RowDefinition RowType="Component" Height="*" />
+                                                </RowDefinitions>
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="lbl_SettingsTitle_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                            <componentMember name="cbx_IntegationInstance_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="1200_ConfigDynamicGrid_FABINT" description="" pageCaption="" dashboardType="Unknown" layoutType="Uniform" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions />
+                                                <RowDefinitions />
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="dg_ConfigSettings_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                    <dashboard name="2000_SetActiveInstance_FABINT" description="" pageCaption="Set Active Instance" dashboardType="Unknown" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+                                        <displayFormat>BorderPaddingTop = 10</displayFormat>
+                                        <DashboardDefinition>
+                                            <ShowTitle>true</ShowTitle>
+                                            <Notes />
+                                            <DynamicDashboardDefinition>
+                                                <ComponentTemplateRepeatItems />
+                                            </DynamicDashboardDefinition>
+                                            <CustomControlDbrdDefinition RequiredInputParameters="" />
+                                            <GridLayoutDefinition>
+                                                <ColumnDefinitions>
+                                                    <ColumnDefinition ColumnType="Component" Width="*" />
+                                                </ColumnDefinitions>
+                                                <RowDefinitions>
+                                                    <RowDefinition RowType="Component" Height="40" />
+                                                    <RowDefinition RowType="Component" Height="40" />
+                                                    <RowDefinition RowType="Component" Height="40" />
+                                                    <RowDefinition RowType="Component" Height="60" />
+                                                </RowDefinitions>
+                                            </GridLayoutDefinition>
+                                            <ScrollPosition>Default</ScrollPosition>
+                                        </DashboardDefinition>
+                                        <componentMembers>
+                                            <componentMember name="lbl_ActiveInstanceTitle_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                            <componentMember name="lbl_ActiveInstance_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                            <componentMember name="cbx_IntegationInstance_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                            <componentMember name="btn_SetActiveInstance_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+                                        </componentMembers>
+                                    </dashboard>
+                                </dashboards>
+                            </dashboardGroup>
+                        </dashboardGroups>
+                        <workspaceAssemblies />
+                        <cubeViewGroups />
+                        <webPackageGroups>
+                            <webPackages />
+                        </webPackageGroups>
+                        <dataManagementGroups>
+                            <dataManagementGroup name="Automation" description="" accessGroup="Everyone" maintenanceGroup="Everyone">
+                                <dataManagementSteps>
+                                    <dataManagementStep name="UploadFileToFabric" description="Upload File To Fabric (POC)" stepType="ExecuteBusinessRule">
+                                        <stepDefinition>
+                                            <DataMgmtExecuteBRDefinition>
+                                                <UseDetailedLogging>false</UseDetailedLogging>
+                                                <BusinessRuleName>WSMU</BusinessRuleName>
+                                                <Parameters />
+                                            </DataMgmtExecuteBRDefinition>
+                                        </stepDefinition>
+                                    </dataManagementStep>
+                                </dataManagementSteps>
+                                <dataManagementSequences>
+                                    <dataManagementSequence name="Export And Upload To Fabric (POC2)" description="">
+                                        <sequenceDefinition>
+                                            <DataMgmtSequenceDefinition>
+                                                <AppServer />
+                                                <EnableNotifications>false</EnableNotifications>
+                                                <NotificationServer />
+                                                <NotificationEventType>SuccessOrFailure</NotificationEventType>
+                                                <Parameters>
+                                                    <Parameter SubstVarName="Instance">
+                                                        <DefaultValue>Fabric</DefaultValue>
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="Type">
+                                                        <DefaultValue>DataExport</DefaultValue>
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                </Parameters>
+                                            </DataMgmtSequenceDefinition>
+                                        </sequenceDefinition>
+                                        <stepMembers>
+                                            <stepMember name="UploadFileToFabric" />
+                                        </stepMembers>
+                                    </dataManagementSequence>
+                                    <dataManagementSequence name="Upload File To Fabric (POC1)" description="">
+                                        <sequenceDefinition>
+                                            <DataMgmtSequenceDefinition>
+                                                <AppServer />
+                                                <EnableNotifications>false</EnableNotifications>
+                                                <NotificationServer />
+                                                <NotificationEventType>SuccessOrFailure</NotificationEventType>
+                                                <Parameters>
+                                                    <Parameter SubstVarName="Instance">
+                                                        <DefaultValue>Fabric</DefaultValue>
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="Type">
+                                                        <DefaultValue>FileUpload</DefaultValue>
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="Filename">
+                                                        <DefaultValue>onestream2-d-20260617_133702.zip</DefaultValue>
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                    <Parameter SubstVarName="">
+                                                        <DefaultValue />
+                                                    </Parameter>
+                                                </Parameters>
+                                            </DataMgmtSequenceDefinition>
+                                        </sequenceDefinition>
+                                        <stepMembers>
+                                            <stepMember name="UploadFileToFabric" />
+                                        </stepMembers>
+                                    </dataManagementSequence>
+                                </dataManagementSequences>
+                            </dataManagementGroup>
+                        </dataManagementGroups>
+                    </maintenanceUnit>
+                </maintenanceUnits>
+            </workspace>
+        </workspaces>
+    </applicationWorkspacesRoot>
+</OneStreamXF>

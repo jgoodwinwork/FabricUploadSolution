@@ -1,0 +1,11 @@
+<XFProjectFile>
+    <itemName>cbx_IntegationInstance_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="cbx_IntegationInstance_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="Select Instance:" toolTip="" componentType="ComboBox" templateParameterValues="" brText1="" brText2="" boundParameterName="IntegrationInstance_FABINT" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+    <displayFormat>Height = 25, HorizontalAlignment = Left, LabelBold = True, LabelFontSize = 16, LabelPosition = Left, ShowSearch = False, Width = 230</displayFormat>
+    <dashboardsToRedraw>1200_ConfigDynamicGrid_FABINT</dashboardsToRedraw>
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

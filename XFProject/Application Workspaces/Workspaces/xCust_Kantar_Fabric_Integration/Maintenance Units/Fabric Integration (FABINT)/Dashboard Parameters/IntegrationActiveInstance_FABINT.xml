@@ -1,0 +1,26 @@
+<XFProjectFile>
+    <itemName>IntegrationActiveInstance_FABINT</itemName>
+    <projectItemType>DashboardParameter</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<parameter name="IntegrationActiveInstance_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" userPrompt="" parameterType="LiteralValue" sortOrder="0">
+    <defaultValue>1</defaultValue>
+    <resultFormatStringType>Default</resultFormatStringType>
+    <resultCustomFormatString></resultCustomFormatString>
+    <parameterCommandType>Unknown</parameterCommandType>
+    <sqlQuery></sqlQuery>
+    <dbLocation>Application</dbLocation>
+    <externalDBConnName></externalDBConnName>
+    <methodType>Unknown</methodType>
+    <methodQuery></methodQuery>
+    <resultsTableName></resultsTableName>
+    <displayMember></displayMember>
+    <valueMember></valueMember>
+    <displayItems></displayItems>
+    <valueItems></valueItems>
+    <cubeName></cubeName>
+    <dimType></dimType>
+    <dimName></dimName>
+    <memberFilter></memberFilter>
+</parameter>]]></content>
+</XFProjectFile>

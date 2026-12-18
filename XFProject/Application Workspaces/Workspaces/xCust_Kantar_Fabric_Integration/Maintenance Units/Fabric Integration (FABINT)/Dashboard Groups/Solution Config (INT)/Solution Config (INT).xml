@@ -1,0 +1,7 @@
+<XFProjectFile>
+    <itemName>Solution Config (INT)</itemName>
+    <projectItemType>DashboardGroup</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboardGroup name="Solution Config (INT)" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" accessGroup="Administrators" />]]></content>
+</XFProjectFile>

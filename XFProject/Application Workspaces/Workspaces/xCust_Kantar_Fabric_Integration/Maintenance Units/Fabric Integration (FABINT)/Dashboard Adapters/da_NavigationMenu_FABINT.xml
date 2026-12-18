@@ -1,0 +1,94 @@
+<XFProjectFile>
+    <itemName>da_NavigationMenu_FABINT</itemName>
+    <projectItemType>DashboardAdapter</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<adapter name="da_NavigationMenu_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" commandType="Method">
+    <templateParameterValues></templateParameterValues>
+    <brText1></brText1>
+    <brText2></brText2>
+    <cubeViewName></cubeViewName>
+    <dataTablePerCubeViewRow>true</dataTablePerCubeViewRow>
+    <sqlQuery></sqlQuery>
+    <dbLocation>Application</dbLocation>
+    <externalDBConnName></externalDBConnName>
+    <methodType>BusinessRule</methodType>
+    <methodQuery>{WSMU}{GetNavigationMenu}{SelectedItem=|!Navigation_MenuSelection!|}</methodQuery>
+    <resultsTableName></resultsTableName>
+    <DashboardAdapterOptions>
+        <CubeViewDataTableOptions>
+            <IncludeTitle>false</IncludeTitle>
+            <IncludeHeaderLeftLabel1>false</IncludeHeaderLeftLabel1>
+            <IncludeHeaderLeftLabel2>false</IncludeHeaderLeftLabel2>
+            <IncludeHeaderLeftLabel3>false</IncludeHeaderLeftLabel3>
+            <IncludeHeaderLeftLabel4>false</IncludeHeaderLeftLabel4>
+            <IncludeHeaderCenterLabel1>false</IncludeHeaderCenterLabel1>
+            <IncludeHeaderCenterLabel2>false</IncludeHeaderCenterLabel2>
+            <IncludeHeaderCenterLabel3>false</IncludeHeaderCenterLabel3>
+            <IncludeHeaderCenterLabel4>false</IncludeHeaderCenterLabel4>
+            <IncludeHeaderRightLabel1>false</IncludeHeaderRightLabel1>
+            <IncludeHeaderRightLabel2>false</IncludeHeaderRightLabel2>
+            <IncludeHeaderRightLabel3>false</IncludeHeaderRightLabel3>
+            <IncludeHeaderRightLabel4>false</IncludeHeaderRightLabel4>
+            <IncludePovCube>true</IncludePovCube>
+            <IncludePovEntity>true</IncludePovEntity>
+            <IncludePovParent>false</IncludePovParent>
+            <IncludePovCons>false</IncludePovCons>
+            <IncludePovScenario>true</IncludePovScenario>
+            <IncludePovTime>true</IncludePovTime>
+            <IncludePovView>true</IncludePovView>
+            <IncludePovAccount>false</IncludePovAccount>
+            <IncludePovFlow>false</IncludePovFlow>
+            <IncludePovOrigin>false</IncludePovOrigin>
+            <IncludePovIC>false</IncludePovIC>
+            <IncludePovUD1>false</IncludePovUD1>
+            <IncludePovUD2>false</IncludePovUD2>
+            <IncludePovUD3>false</IncludePovUD3>
+            <IncludePovUD4>false</IncludePovUD4>
+            <IncludePovUD5>false</IncludePovUD5>
+            <IncludePovUD6>false</IncludePovUD6>
+            <IncludePovUD7>false</IncludePovUD7>
+            <IncludePovUD8>false</IncludePovUD8>
+            <IncludeMemberDetails>false</IncludeMemberDetails>
+            <IncludeRowNavigationLink>false</IncludeRowNavigationLink>
+            <IncludeHasDataStatus>true</IncludeHasDataStatus>
+            <IncludeAnnotation>false</IncludeAnnotation>
+            <IncludeAssumptions>false</IncludeAssumptions>
+            <IncludeAuditComment>false</IncludeAuditComment>
+            <IncludeFootnote>false</IncludeFootnote>
+            <IncludeVarianceExplanation>false</IncludeVarianceExplanation>
+        </CubeViewDataTableOptions>
+        <CubeViewMDDataTableOptions>
+            <AddStartEndCalendarTime>false</AddStartEndCalendarTime>
+            <EntityTextType>3000</EntityTextType>
+            <ConsolidationTextType>3000</ConsolidationTextType>
+            <ScenarioTextType>3000</ScenarioTextType>
+            <TimeTextType>3000</TimeTextType>
+            <ViewTextType>3000</ViewTextType>
+            <AccountTextType>3000</AccountTextType>
+            <FlowTextType>3000</FlowTextType>
+            <OriginTextType>3000</OriginTextType>
+            <IcTextType>3000</IcTextType>
+            <Ud1TextType>3000</Ud1TextType>
+            <Ud2TextType>3000</Ud2TextType>
+            <Ud3TextType>3000</Ud3TextType>
+            <Ud4TextType>3000</Ud4TextType>
+            <Ud5TextType>3000</Ud5TextType>
+            <Ud6TextType>3000</Ud6TextType>
+            <Ud7TextType>3000</Ud7TextType>
+            <Ud8TextType>3000</Ud8TextType>
+            <DimensionType1>-1</DimensionType1>
+            <MemberFilter1 />
+            <DimensionType2>-1</DimensionType2>
+            <MemberFilter2 />
+            <DimensionLevel>Unknown</DimensionLevel>
+        </CubeViewMDDataTableOptions>
+        <BiBlendDataTableOptions>
+            <TableInfo />
+            <GroupBy />
+            <DataFieldAggregationTypes />
+            <WhereClause />
+        </BiBlendDataTableOptions>
+    </DashboardAdapterOptions>
+</adapter>]]></content>
+</XFProjectFile>

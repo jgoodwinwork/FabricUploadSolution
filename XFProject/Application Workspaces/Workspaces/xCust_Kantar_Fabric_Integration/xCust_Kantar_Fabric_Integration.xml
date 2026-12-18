@@ -1,0 +1,11 @@
+<XFProjectFile>
+    <itemName>xCust_Kantar_Fabric_Integration</itemName>
+    <projectItemType>DashboardWorkspace</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<workspace name="xCust_Kantar_Fabric_Integration" description="" notes="" accessGroup="Everyone" maintenanceGroup="Everyone" isShareableWorkspace="true" sharedWorkspaceNames="" companyName="" versionNum="" author="" namespacePrefix="Fabric" importsNamespace1="" importsNamespace2="" importsNamespace3="" importsNamespace4="" importsNamespace5="" importsNamespace6="" importsNamespace7="" importsNamespace8="" wsAssemblyService="IntCode.ServiceFactory" text1="" text2="" text3="" text4="" text5="" text6="" text7="" text8="">
+    <WorkspaceDefinition>
+        <SubstitutionVariableItems />
+    </WorkspaceDefinition>
+</workspace>]]></content>
+</XFProjectFile>

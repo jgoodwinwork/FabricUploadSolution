@@ -1,0 +1,45 @@
+<XFProjectFile>
+    <itemName>Export And Upload To Fabric (POC2)</itemName>
+    <projectItemType>DataManagementSequence</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dataManagementSequence name="Export And Upload To Fabric (POC2)" dataManagementGroup="Automation" description="">
+    <sequenceDefinition>
+        <DataMgmtSequenceDefinition>
+            <AppServer />
+            <EnableNotifications>false</EnableNotifications>
+            <NotificationServer />
+            <NotificationEventType>SuccessOrFailure</NotificationEventType>
+            <Parameters>
+                <Parameter SubstVarName="Instance">
+                    <DefaultValue>Fabric</DefaultValue>
+                </Parameter>
+                <Parameter SubstVarName="Type">
+                    <DefaultValue>DataExport</DefaultValue>
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+            </Parameters>
+        </DataMgmtSequenceDefinition>
+    </sequenceDefinition>
+    <stepMembers>
+        <stepMember name="UploadFileToFabric" />
+    </stepMembers>
+</dataManagementSequence>]]></content>
+</XFProjectFile>

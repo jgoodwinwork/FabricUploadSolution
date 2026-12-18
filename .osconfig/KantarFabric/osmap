@@ -1,0 +1,9 @@
+{
+  "ProjectFileName": "KantarFabric.csproj",
+  "ItemName": "KantarFabric",
+  "Type": "WorkspaceAssembly",
+  "Language": "CSharp",
+  "AssemblyName": "IntCode",
+  "WorkspaceName": "xCust_Kantar_Fabric_Integration",
+  "MaintenanceUnitName": "Code (FABINT)"
+}

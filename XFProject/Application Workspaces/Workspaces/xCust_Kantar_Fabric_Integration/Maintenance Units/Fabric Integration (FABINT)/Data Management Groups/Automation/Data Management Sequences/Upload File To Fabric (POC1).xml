@@ -1,0 +1,45 @@
+<XFProjectFile>
+    <itemName>Upload File To Fabric (POC1)</itemName>
+    <projectItemType>DataManagementSequence</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dataManagementSequence name="Upload File To Fabric (POC1)" dataManagementGroup="Automation" description="">
+    <sequenceDefinition>
+        <DataMgmtSequenceDefinition>
+            <AppServer />
+            <EnableNotifications>false</EnableNotifications>
+            <NotificationServer />
+            <NotificationEventType>SuccessOrFailure</NotificationEventType>
+            <Parameters>
+                <Parameter SubstVarName="Instance">
+                    <DefaultValue>Fabric</DefaultValue>
+                </Parameter>
+                <Parameter SubstVarName="Type">
+                    <DefaultValue>FileUpload</DefaultValue>
+                </Parameter>
+                <Parameter SubstVarName="Filename">
+                    <DefaultValue>onestream2-d-20260617_133702.zip</DefaultValue>
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+            </Parameters>
+        </DataMgmtSequenceDefinition>
+    </sequenceDefinition>
+    <stepMembers>
+        <stepMember name="UploadFileToFabric" />
+    </stepMembers>
+</dataManagementSequence>]]></content>
+</XFProjectFile>

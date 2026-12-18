@@ -1,0 +1,15 @@
+<XFProjectFile>
+    <itemName>UploadFileToFabric</itemName>
+    <projectItemType>DataManagementStep</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dataManagementStep name="UploadFileToFabric" dataManagementGroup="Automation" description="Upload File To Fabric (POC)" stepType="ExecuteBusinessRule">
+    <stepDefinition>
+        <DataMgmtExecuteBRDefinition>
+            <UseDetailedLogging>false</UseDetailedLogging>
+            <BusinessRuleName>WSMU</BusinessRuleName>
+            <Parameters />
+        </DataMgmtExecuteBRDefinition>
+    </stepDefinition>
+</dataManagementStep>]]></content>
+</XFProjectFile>

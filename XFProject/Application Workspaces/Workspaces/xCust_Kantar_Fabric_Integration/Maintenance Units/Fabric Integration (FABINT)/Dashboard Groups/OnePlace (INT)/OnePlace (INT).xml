@@ -1,0 +1,7 @@
+<XFProjectFile>
+    <itemName>OnePlace (INT)</itemName>
+    <projectItemType>DashboardGroup</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboardGroup name="OnePlace (INT)" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" accessGroup="Administrators" />]]></content>
+</XFProjectFile>

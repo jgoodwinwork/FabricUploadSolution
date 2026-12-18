@@ -1,0 +1,26 @@
+<XFProjectFile>
+    <itemName>IntegrationConfigData_FABINT</itemName>
+    <projectItemType>DashboardParameter</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<parameter name="IntegrationConfigData_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="Integration Configuration Data (stored in JSON)" userPrompt="" parameterType="LiteralValue" sortOrder="0">
+    <defaultValue>[{"Instance":1,"KeyName":"OAUTH_TOKEN_URL","KeyValue":"https://login.microsoftonline.com/1e355c04-e0a4-42ed-8e2d-7351591f0ef1/oauth2/v2.0/token","Description":"OAuth Token URL"},{"Instance":1,"KeyName":"OAUTH_CLIENT_ID","KeyValue":"1f4b2cd6-6090-4a77-af5c-49e44df88d19","Description":"OAuth Client ID"},{"Instance":1,"KeyName":"OAUTH_CLIENT_SECRET","KeyValue":"FABRIC-OAUTH2-SECRET","Description":"OAuth Client Secret Name (CAT)"},{"Instance":1,"KeyName":"OAUTH_SCOPE","KeyValue":"https://storage.azure.com/.default","Description":"OAuth Scope"},{"Instance":1,"KeyName":"OAUTH_GRANT_TYPE","KeyValue":"client_credentials","Description":"OAuth Grant Type"},{"Instance":1,"KeyName":"DATA_URL","KeyValue":"https://onelake.dfs.fabric.microsoft.com/b1ad788c-3b51-40ee-a18a-7ac62e366011/8e365d31-bb55-4f16-b128-16e410f809ea/Files/onestream/","Description":"Fabric OneLake URL"},{"Instance":8888,"KeyName":"DEBUG_PROCESS_FILE_UPLOAD","KeyValue":"true","Description":"Debug File Upload Process"},{}]</defaultValue>
+    <resultFormatStringType>Default</resultFormatStringType>
+    <resultCustomFormatString></resultCustomFormatString>
+    <parameterCommandType>Unknown</parameterCommandType>
+    <sqlQuery></sqlQuery>
+    <dbLocation>Application</dbLocation>
+    <externalDBConnName></externalDBConnName>
+    <methodType>Unknown</methodType>
+    <methodQuery></methodQuery>
+    <resultsTableName></resultsTableName>
+    <displayMember></displayMember>
+    <valueMember></valueMember>
+    <displayItems></displayItems>
+    <valueItems></valueItems>
+    <cubeName></cubeName>
+    <dimType></dimType>
+    <dimName></dimName>
+    <memberFilter></memberFilter>
+</parameter>]]></content>
+</XFProjectFile>

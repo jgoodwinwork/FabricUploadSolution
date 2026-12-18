@@ -1,0 +1,7 @@
+<XFProjectFile>
+    <itemName>Code (FABINT)</itemName>
+    <projectItemType>DashboardMaintenanceUnit</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<maintenanceUnit name="Code (FABINT)" workspace="xCust_Kantar_Fabric_Integration" description="" accessGroup="Everyone" maintenanceGroup="Everyone" wsAssemblyService="" category="" />]]></content>
+</XFProjectFile>

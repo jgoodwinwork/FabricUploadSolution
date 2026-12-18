@@ -1,0 +1,26 @@
+<XFProjectFile>
+    <itemName>IntegrationKeyName_FABINT</itemName>
+    <projectItemType>DashboardParameter</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<parameter name="IntegrationKeyName_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="Configuration Keys ( Don't Change Values )" userPrompt="" parameterType="DelimitedList" sortOrder="0">
+    <defaultValue></defaultValue>
+    <resultFormatStringType>Default</resultFormatStringType>
+    <resultCustomFormatString></resultCustomFormatString>
+    <parameterCommandType>Unknown</parameterCommandType>
+    <sqlQuery></sqlQuery>
+    <dbLocation>Application</dbLocation>
+    <externalDBConnName></externalDBConnName>
+    <methodType>Unknown</methodType>
+    <methodQuery></methodQuery>
+    <resultsTableName></resultsTableName>
+    <displayMember></displayMember>
+    <valueMember></valueMember>
+    <displayItems>OAUTH_TOKEN_URL,OAUTH_CLIENT_ID,OAUTH_CLIENT_SECRET,OAUTH_SCOPE,OAUTH_GRANT_TYPE,DATA_URL</displayItems>
+    <valueItems>OAUTH_TOKEN_URL,OAUTH_CLIENT_ID,OAUTH_CLIENT_SECRET,OAUTH_SCOPE,OAUTH_GRANT_TYPE,DATA_URL</valueItems>
+    <cubeName></cubeName>
+    <dimType></dimType>
+    <dimName></dimName>
+    <memberFilter></memberFilter>
+</parameter>]]></content>
+</XFProjectFile>

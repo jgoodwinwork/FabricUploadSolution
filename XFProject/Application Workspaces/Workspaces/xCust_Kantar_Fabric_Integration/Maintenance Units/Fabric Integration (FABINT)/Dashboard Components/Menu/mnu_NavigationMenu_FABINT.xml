@@ -1,0 +1,17 @@
+<XFProjectFile>
+    <itemName>mnu_NavigationMenu_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="mnu_NavigationMenu_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="" toolTip="" componentType="Menu" templateParameterValues="" brText1="" brText2="" boundParameterName="Navigation_MenuSelection" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="ExecuteDashboardExtenderBusinessRule" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+    <displayFormat>BorderColor = Black, FontSize = 16, HoverColor = OSLighterGray, IsHorizontalOrientation = True</displayFormat>
+    <selectionChangedTaskArgs>{WSMU}{ChangeAdminPage}{}</selectionChangedTaskArgs>
+    <dashboardsToRedraw>1100_NavigationMenu_FABINT,2000_MainContent_FABINT</dashboardsToRedraw>
+    <componentDefinition>
+        <XFMenuDefinition AutoOpen="true" ShowDownArrow="true" />
+    </componentDefinition>
+    <adapterMembers>
+        <adapterMember name="da_NavigationMenu_FABINT" />
+    </adapterMembers>
+</component>]]></content>
+</XFProjectFile>
