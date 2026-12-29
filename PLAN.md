@@ -42,7 +42,7 @@ The file list is a ceiling. Nothing is added without my approval.
 | `Helpers/HelperMethods.cs` | Kept, trimmed to the members used: `GetParameterNameWithCode`, `GetBoolOrDefault`, secrets, parameters, `ValidateKeysExist`, `GetGroupsAdminFolder`, `GetScenarioType`. `IsValidJson` and the active-instance helpers removed |
 | `REST/RestClient.cs` | MasterDrilling structure: constructor checks, retries that also catch `HttpRequestException` / `TaskCanceledException`, `RestClientException`. `GetAccessToken` kept. `UploadFileStream` becomes `UploadStream(Stream, url)`. List-paths GET added for the Files page |
 | `REST/RestClientException.cs` | MasterDrilling |
-| `Processes/Automation.cs` | Split into `FileUpload()` and `DataExport()` with a shared private upload. Config read per instance. Second constructor `(si, workspaceId)` and `ListOneLakeFiles()` for the Files page (BankSFTP `SftpProcesses` pattern) |
+| `Processes/Automation.cs` | Split into `FileUpload()` and `DataExport()` with a shared private upload. `DataExport()` writes to a file by default, or stays in memory with `Memory=True`. Config read per instance. Second constructor `(si, workspaceId)` and `ListOneLakeFiles()` for the Files page (BankSFTP `SftpProcesses` pattern) |
 | `Dashboards/Components/ComponentController.cs` | MasterDrilling. `SetActiveInstance` removed |
 | `Dashboards/DynamicGrids/ConfigGrid.cs` | MasterDrilling |
 | `Dashboards/DynamicGrids/GridValidation.cs` | MasterDrilling, plus the FDX member checks in section 3 |
@@ -108,13 +108,20 @@ Groups/Administrators, and the file is sent with `UploadStream` using a
 
 ## 5. Data extract flow
 
-1. The DM step receives `Scenario` and `Time` as name-value pairs.
+1. The DM step receives `Scenario` and `Time` as name-value pairs, and
+   optionally `Memory=True`.
 2. FDX runs with the instance 2 settings and the Scenario and Time passed in.
 3. DataTable → DataFrame → parquet stream. The DataTable and DataFrame are
    released before the upload.
-4. The parquet stream goes straight to OneLake, with no temporary file.
-   Create, append and flush each retry; the stream is rewound for a retried
-   append.
+4. The upload depends on `Memory`:
+   - **Not passed, or not `True` (default):** the parquet is written to a file
+     in Groups/Administrators, uploaded from a `FileStream`, then deleted, as
+     today.
+   - **`Memory=True`:** the parquet stream goes straight to OneLake, with no
+     file.
+
+   Both use `UploadStream`. Create, append and flush each retry; the stream is
+   rewound for a retried append.
 
 Volumes: up to ~8M rows × ~20 columns, ~46 MB parquet.
 
@@ -134,7 +141,8 @@ a single member (`2026M1`) or one member filter (`2026.Base`), never a list.
   the MasterDrilling automation page (Scenario combo in place of the label; Top
   Profile and Import labels dropped). The Run button executes the DM sequence
   directly, passing the combos as `{<sequence>}{Scenario=|!<param>!|,Time=|!<param>!|}`,
-  as MasterDrilling's `btn_Workflow_Import_INT` does.
+  as MasterDrilling's `btn_Workflow_Import_INT` does. It does not pass
+  `Memory`, so the page always uses the file route.
 - **OneLake Files:** like BankSFTP's Files page. Lists the `DATA_URL` folder,
   files only, no recursion: Name / Size (KB) / Last Modified. List only.
 
@@ -184,7 +192,8 @@ each test step says what to run and what to check.
     re-seed the JSON. **Test the grid** for both instances.
 11. `RestClientException`, `RestClient`.
 12. `Automation` (file upload, then data export), `DMStepService`, DM steps
-    and sequences. **Test** the file upload, then the extract from a sequence.
+    and sequences. **Test** the file upload, then the extract from a sequence,
+    with and without `Memory=True`.
 13. Data Extract page. **Test** from the dashboard.
 14. List-paths in `RestClient`, `Automation.ListOneLakeFiles`, the
     `DataSetService` route and the Files page. **Test.**
