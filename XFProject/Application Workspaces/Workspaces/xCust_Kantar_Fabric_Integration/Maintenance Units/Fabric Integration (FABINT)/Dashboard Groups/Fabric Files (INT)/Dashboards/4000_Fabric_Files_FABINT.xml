@@ -1,0 +1,31 @@
+<XFProjectFile>
+    <itemName>4000_Fabric_Files_FABINT</itemName>
+    <projectItemType>Dashboard</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboard name="4000_Fabric_Files_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" dashboardGroup="Fabric Files (INT)" description="" pageCaption="Fabric Files" dashboardType="Embedded" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+    <displayFormat>BorderPaddingLeft = 2</displayFormat>
+    <DashboardDefinition>
+        <ShowTitle>true</ShowTitle>
+        <Notes />
+        <DynamicDashboardDefinition>
+            <ComponentTemplateRepeatItems />
+        </DynamicDashboardDefinition>
+        <CustomControlDbrdDefinition RequiredInputParameters="" />
+        <GridLayoutDefinition>
+            <ColumnDefinitions>
+                <ColumnDefinition ColumnType="Component" Width="*" />
+            </ColumnDefinitions>
+            <RowDefinitions>
+                <RowDefinition RowType="Component" Height="40" />
+                <RowDefinition RowType="Component" Height="*" />
+            </RowDefinitions>
+        </GridLayoutDefinition>
+        <ScrollPosition>Default</ScrollPosition>
+    </DashboardDefinition>
+    <componentMembers>
+        <componentMember name="Embedded 4100_Fabric_Files_Toolbar_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="Embedded 4200_Fabric_Files_Grid_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+    </componentMembers>
+</dashboard>]]></content>
+</XFProjectFile>

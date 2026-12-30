@@ -1,0 +1,10 @@
+<XFProjectFile>
+    <itemName>cbx_ExtractScenario_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="cbx_ExtractScenario_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="Select Scenario: " toolTip="" componentType="ComboBox" templateParameterValues="" brText1="" brText2="" boundParameterName="ExportScenario_FABINT" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="NoAction" selectionChangedNavigationType="NoAction">
+    <displayFormat>FontSize = 14, Height = 25, HorizontalAlignment = Left, LabelBold = True, LabelFontSize = 16, LabelPosition = Left, MarginTop = 5, Width = 290</displayFormat>
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

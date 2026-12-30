@@ -1,0 +1,10 @@
+<XFProjectFile>
+    <itemName>lbl_SelectedTime_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="lbl_SelectedTime_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="XFBR(WSMU,GetSelectedTime)" toolTip="" componentType="Label" templateParameterValues="" brText1="" brText2="">
+    <componentDefinition />
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

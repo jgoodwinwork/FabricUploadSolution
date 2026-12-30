@@ -18,11 +18,8 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 return args.FunctionName switch
                 {
                     "ChangeAdminPage" => new ComponentController(si).ChangeAdminPage(workspace, args),
-                    "SetActiveInstance" => new ComponentController(si).SetActiveInstance(workspace, args),
                     _ => throw new NotImplementedException($"Function name '{args.FunctionName}' is not assigned to a dashboard component.")
                 };
-
- 
 
             }
             catch (Exception ex)

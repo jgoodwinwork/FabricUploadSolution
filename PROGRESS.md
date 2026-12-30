@@ -20,15 +20,16 @@ Last updated: 2026-12-30
   extracted read-only to the session scratchpad for the automation page.
 - Fabric (OneLake) is the customer's environment. Only John runs tests that
   upload to or list it.
-- Last push: 2026-12-30, steps 8 to 14 (compiled, no differences afterwards).
+- Last push: 2026-12-30, steps 8 to 15 (compiled, no differences afterwards).
 
 ## Where we are
 
-**Code step 15 next,** the clean-up, re-extract and final commit. Setup and code
-steps 8 to 14 are done.
+**The build is finished.** Setup and code steps 8 to 15 are done. What is left is
+under "Before go-live".
 
-The assembly on the server matches the local code. The dashboards on the server
-are ahead of `XFProject\`, which is re-extracted in step 15.
+The assembly on the server matches the local code. `XFProject\` and
+`Export\Fabric_Upload_Solution.xml` were refreshed on 2026-12-30 and match the
+server.
 
 ### Before go-live
 
@@ -36,22 +37,11 @@ are ahead of `XFProject\`, which is re-extracted in step 15.
   data. Run it with the customer's data, by file and with `Memory=True`, and note
   the times.
 
-### Until step 15
+### Customer values
 
-- Deletes are on in the settings grid (`dg_ConfigSettings_FABINT`) for testing.
-- `Export And Upload To Fabric` may still have `Scenario` as `Actual` from the
-  step 13 tests. Check its values before the re-extract.
-
-### Test OneLake
-
-Since 2026-12-30 the config grid on the server holds John's own test OneLake
-and OAuth values, not the customer's. `XFProject\` and `Export\` still hold the
-customer's.
-
-- The config JSON was rebuilt in step 10 from the server's values. Never load the
-  `XFProject\` copy, it would overwrite the test values.
-- **Step 15:** put the customer's values back in the grid before the final
-  re-extract, so the test values don't go into the repo.
+The config grid on the server holds the customer's OneLake and OAuth values again
+since 2026-12-30, so any upload, and opening Fabric Files, goes to the customer's
+OneLake. John's test values are not in the repo.
 
 ## Setup
 
@@ -76,7 +66,7 @@ customer's.
 | 12. `Automation`, `DMStepService`, DM steps and sequences | Done 2026-12-30, pushed and loaded. John ran the step 12 tests against the test OneLake, all passed except the large extract, which could not be run. OneLake created a missing folder on upload, so a folder check was added and tested. Old POC sequences deleted |
 | 13. Data Extract page | Done 2026-12-30, pushed and loaded. John ran the page tests against the test OneLake, all passed. The first run of test 2 used the sequence's own values, so the page now has its own sequence with none. John adjusted some component sizes in OneStream, so the server has the correct version of the page |
 | 14. Fabric Files page | Done 2026-12-30, pushed and loaded. Listing checked against a local stub server first, then John ran the 6 page tests against the test OneLake, all passed, including both uploads |
-| 15. Clean-up, re-extract, final commit | Not started |
+| 15. Clean-up, re-extract, final commit | Done 2026-12-30. Newtonsoft, Parquet.Net and unused members removed, Copilot instructions and `KantarTester` removed, grid deletes off, README updated. `XFProject\` re-extracted and the workspace XML exported again, both checked for test values |
 
 ## Decisions
 

@@ -1,0 +1,25 @@
+<XFProjectFile>
+    <itemName>3100_Extract_Settings_Info_FABINT</itemName>
+    <projectItemType>Dashboard</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboard name="3100_Extract_Settings_Info_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" dashboardGroup="Data Extract (INT)" description="" pageCaption="" dashboardType="Unknown" layoutType="Uniform" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+    <displayFormat>BorderMarginTop = 5</displayFormat>
+    <DashboardDefinition>
+        <ShowTitle>true</ShowTitle>
+        <Notes />
+        <DynamicDashboardDefinition>
+            <ComponentTemplateRepeatItems />
+        </DynamicDashboardDefinition>
+        <CustomControlDbrdDefinition RequiredInputParameters="" />
+        <GridLayoutDefinition>
+            <ColumnDefinitions />
+            <RowDefinitions />
+        </GridLayoutDefinition>
+        <ScrollPosition>Default</ScrollPosition>
+    </DashboardDefinition>
+    <componentMembers>
+        <componentMember name="txt_ExtractSettings_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+    </componentMembers>
+</dashboard>]]></content>
+</XFProjectFile>

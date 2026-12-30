@@ -1,0 +1,33 @@
+<XFProjectFile>
+    <itemName>grd_FabricFiles_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="grd_FabricFiles_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="" toolTip="" componentType="GridView" templateParameterValues="" brText1="" brText2="" boundParameterName="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="NoAction" selectionChangedNavigationType="NoAction">
+    <componentDefinition>
+        <XFGridViewDefinition>
+            <TableName />
+            <ShowHeader>false</ShowHeader>
+            <ShowColumnSettingsButton>true</ShowColumnSettingsButton>
+            <ShowDeselectAllButton>true</ShowDeselectAllButton>
+            <AllowColumnReorder>true</AllowColumnReorder>
+            <ShowToggleSizeButton>true</ShowToggleSizeButton>
+            <ShowGroupPanel>false</ShowGroupPanel>
+            <ShowColumnHeaders>true</ShowColumnHeaders>
+            <ShowRowHeaders>true</ShowRowHeaders>
+            <ShowHorizontalGridLines>true</ShowHorizontalGridLines>
+            <ShowVerticalGridLines>true</ShowVerticalGridLines>
+            <DefaultForColumnsAreVisible>true</DefaultForColumnsAreVisible>
+            <RetainTableColumnOrder>true</RetainTableColumnOrder>
+            <ColumnNameForBoundParameter />
+            <AllowMultiselect>false</AllowMultiselect>
+            <SaveState>false</SaveState>
+            <VarySaveStateBy>Unknown</VarySaveStateBy>
+            <ColumnDefinitions />
+        </XFGridViewDefinition>
+    </componentDefinition>
+    <adapterMembers>
+        <adapterMember name="da_ListFabricFiles_FABINT" />
+    </adapterMembers>
+</component>]]></content>
+</XFProjectFile>

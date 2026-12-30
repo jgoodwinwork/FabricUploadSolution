@@ -1,0 +1,27 @@
+<XFProjectFile>
+    <itemName>3010_Extract_Content_FABINT</itemName>
+    <projectItemType>Dashboard</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboard name="3010_Extract_Content_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" dashboardGroup="Data Extract (INT)" description="" pageCaption="" dashboardType="Unknown" layoutType="VerticalStackPanel" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+    <DashboardDefinition>
+        <ShowTitle>true</ShowTitle>
+        <Notes />
+        <DynamicDashboardDefinition>
+            <ComponentTemplateRepeatItems />
+        </DynamicDashboardDefinition>
+        <CustomControlDbrdDefinition RequiredInputParameters="" />
+        <GridLayoutDefinition>
+            <ColumnDefinitions />
+            <RowDefinitions />
+        </GridLayoutDefinition>
+        <ScrollPosition>Default</ScrollPosition>
+    </DashboardDefinition>
+    <componentMembers>
+        <componentMember name="Embedded 3100_Extract_Settings_Info_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="Embedded 3200_Extract_Scenario_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="Embedded 3300_Extract_Time_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="Embedded 3400_Extract_Run_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+    </componentMembers>
+</dashboard>]]></content>
+</XFProjectFile>

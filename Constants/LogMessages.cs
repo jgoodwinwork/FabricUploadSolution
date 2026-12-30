@@ -12,7 +12,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         public static readonly string ParameterMissing = "Parameter '{0}' was not supplied from Task Scheduler/Data Management";
         public static readonly string GetSecret = "Retrieving {0} Secret from CAT (key vault). SecretName: {1}";
         public static readonly string SecretRetrieved = "Secret Retrieved";
-        public static readonly string SuppliedParameter = "Supplied parameter {0}: {1}";
         public static readonly string FileNotFound = "File '{0}' not found";
         public static readonly string GetApiConfig = "Retrieving and validating API configuration";
         public static readonly string ConvertToParquet = "Converting data to parquet";
@@ -20,7 +19,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
         // auth
         public static readonly string GetAccessToken = "Retrieving access token.{0}URL: {1}";
-        public static readonly string RetrievedAccessToken = "Access token retrieved";
 
         // rest
         public static readonly string FileToUpload = "File '{0}' will be uploaded";

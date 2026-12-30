@@ -18,6 +18,7 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 return args.DataSetName switch
                 {
                     "GetNavigationMenu" => new NavigationMenuAdapter(si).GetMenu(args, workspace),
+                    "ListOneLakeFiles" => new Automation(si, workspace.WorkspaceID).ListOneLakeFiles(),
                     _ => throw new NotImplementedException($"Function name '{args.DataSetName}' is not assigned to a Data Set method.")
                 };
 

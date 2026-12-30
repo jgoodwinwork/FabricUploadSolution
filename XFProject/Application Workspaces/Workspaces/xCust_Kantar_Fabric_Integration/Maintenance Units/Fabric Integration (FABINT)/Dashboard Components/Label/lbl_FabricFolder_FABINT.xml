@@ -1,0 +1,11 @@
+<XFProjectFile>
+    <itemName>lbl_FabricFolder_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="lbl_FabricFolder_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="Folder: XFBR(WSMU,GetOneLakeFolder)" toolTip="" componentType="Label" templateParameterValues="" brText1="" brText2="">
+    <displayFormat>LabelBold = True, LabelFontSize = 18, LabelTextColor = XFMediumDarkGray, VerticalAlignment = Top</displayFormat>
+    <componentDefinition />
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

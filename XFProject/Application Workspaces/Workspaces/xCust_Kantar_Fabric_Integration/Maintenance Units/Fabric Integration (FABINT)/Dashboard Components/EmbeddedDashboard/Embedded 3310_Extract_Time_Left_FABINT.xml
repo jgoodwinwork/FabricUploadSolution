@@ -1,0 +1,10 @@
+<XFProjectFile>
+    <itemName>Embedded 3310_Extract_Time_Left_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="Embedded 3310_Extract_Time_Left_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="" toolTip="" componentType="EmbeddedDashboard" embeddedDashboardName="3310_Extract_Time_Left_FABINT" templateNameSuffix="" templateParameterValues="" brText1="" brText2="">
+    <componentDefinition />
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

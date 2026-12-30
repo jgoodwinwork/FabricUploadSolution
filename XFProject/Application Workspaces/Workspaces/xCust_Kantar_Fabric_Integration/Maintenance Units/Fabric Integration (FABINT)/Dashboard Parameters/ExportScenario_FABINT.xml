@@ -1,0 +1,26 @@
+<XFProjectFile>
+    <itemName>ExportScenario_FABINT</itemName>
+    <projectItemType>DashboardParameter</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<parameter name="ExportScenario_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="Scenarios for the data extract" userPrompt="" parameterType="DelimitedList" sortOrder="0">
+    <defaultValue>ACTUAL_CY_BUDRate</defaultValue>
+    <resultFormatStringType>Default</resultFormatStringType>
+    <resultCustomFormatString></resultCustomFormatString>
+    <parameterCommandType>Unknown</parameterCommandType>
+    <sqlQuery></sqlQuery>
+    <dbLocation>Application</dbLocation>
+    <externalDBConnName></externalDBConnName>
+    <methodType>Unknown</methodType>
+    <methodQuery></methodQuery>
+    <resultsTableName></resultsTableName>
+    <displayMember></displayMember>
+    <valueMember></valueMember>
+    <displayItems>Actual,ACTUAL_CY_BUDRate</displayItems>
+    <valueItems>Actual,ACTUAL_CY_BUDRate</valueItems>
+    <cubeName></cubeName>
+    <dimType></dimType>
+    <dimName></dimName>
+    <memberFilter></memberFilter>
+</parameter>]]></content>
+</XFProjectFile>

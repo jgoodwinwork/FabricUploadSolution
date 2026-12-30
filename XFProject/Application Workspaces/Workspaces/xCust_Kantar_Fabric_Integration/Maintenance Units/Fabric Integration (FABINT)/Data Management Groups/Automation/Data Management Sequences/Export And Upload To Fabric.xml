@@ -1,0 +1,45 @@
+<XFProjectFile>
+    <itemName>Export And Upload To Fabric</itemName>
+    <projectItemType>DataManagementSequence</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dataManagementSequence name="Export And Upload To Fabric" dataManagementGroup="Automation" description="">
+    <sequenceDefinition>
+        <DataMgmtSequenceDefinition>
+            <AppServer />
+            <EnableNotifications>false</EnableNotifications>
+            <NotificationServer />
+            <NotificationEventType>SuccessOrFailure</NotificationEventType>
+            <Parameters>
+                <Parameter SubstVarName="Scenario">
+                    <DefaultValue>ACTUAL_CY_BUDRate</DefaultValue>
+                </Parameter>
+                <Parameter SubstVarName="Time">
+                    <DefaultValue>T#2026.Months</DefaultValue>
+                </Parameter>
+                <Parameter SubstVarName="Memory">
+                    <DefaultValue>False</DefaultValue>
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+                <Parameter SubstVarName="">
+                    <DefaultValue />
+                </Parameter>
+            </Parameters>
+        </DataMgmtSequenceDefinition>
+    </sequenceDefinition>
+    <stepMembers>
+        <stepMember name="ExportAndUploadToFabric" />
+    </stepMembers>
+</dataManagementSequence>]]></content>
+</XFProjectFile>

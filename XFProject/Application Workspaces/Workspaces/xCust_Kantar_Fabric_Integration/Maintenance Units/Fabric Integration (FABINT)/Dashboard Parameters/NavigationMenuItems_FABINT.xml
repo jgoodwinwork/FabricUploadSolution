@@ -4,7 +4,7 @@
     <projectItemChildType>Unknown</projectItemChildType>
     <sourceCodeFileName />
     <content><![CDATA[<parameter name="NavigationMenuItems_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" userPrompt="" parameterType="DelimitedList" sortOrder="0">
-    <defaultValue>1000_Config_Settings_FABINT</defaultValue>
+    <defaultValue>3000_Data_Extract_FABINT</defaultValue>
     <resultFormatStringType>Default</resultFormatStringType>
     <resultCustomFormatString></resultCustomFormatString>
     <parameterCommandType>Unknown</parameterCommandType>
@@ -16,8 +16,8 @@
     <resultsTableName></resultsTableName>
     <displayMember></displayMember>
     <valueMember></valueMember>
-    <displayItems>API Settings,Debug Settings,Global Settings,Set Active Instance</displayItems>
-    <valueItems>1000_Config_Settings_FABINT,1030_Debug_Settings_FABINT,1050_Global_Settings_FABINT,2000_SetActiveInstance_FABINT</valueItems>
+    <displayItems>API Settings,Data Extract Settings,Data Extract,Fabric Files</displayItems>
+    <valueItems>1000_Config_Settings_FABINT,1030_Extract_Settings_FABINT,3000_Data_Extract_FABINT,4000_Fabric_Files_FABINT</valueItems>
     <cubeName></cubeName>
     <dimType></dimType>
     <dimName></dimName>

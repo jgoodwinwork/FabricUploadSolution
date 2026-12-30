@@ -76,9 +76,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         // Solution Code
         public const string SolutionCode = "FABINT"; // suffixed to parameters
 
-        // workspace namespace prefix, used to reference parameters where workspace is not known
-        public const string WorkspaceNamespace = "Fabric";
-
         // will be suffixed with _ + solution code
 
         // configuration data

@@ -1,0 +1,30 @@
+<XFProjectFile>
+    <itemName>4100_Fabric_Files_Toolbar_FABINT</itemName>
+    <projectItemType>Dashboard</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboard name="4100_Fabric_Files_Toolbar_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" dashboardGroup="Fabric Files (INT)" description="" pageCaption="" dashboardType="Embedded" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+    <DashboardDefinition>
+        <ShowTitle>true</ShowTitle>
+        <Notes />
+        <DynamicDashboardDefinition>
+            <ComponentTemplateRepeatItems />
+        </DynamicDashboardDefinition>
+        <CustomControlDbrdDefinition RequiredInputParameters="" />
+        <GridLayoutDefinition>
+            <ColumnDefinitions>
+                <ColumnDefinition ColumnType="Component" Width="300" />
+                <ColumnDefinition ColumnType="Component" Width="*" />
+            </ColumnDefinitions>
+            <RowDefinitions>
+                <RowDefinition RowType="Component" Height="*" />
+            </RowDefinitions>
+        </GridLayoutDefinition>
+        <ScrollPosition>Default</ScrollPosition>
+    </DashboardDefinition>
+    <componentMembers>
+        <componentMember name="lbl_FabricFilesTitle_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="lbl_FabricFolder_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+    </componentMembers>
+</dashboard>]]></content>
+</XFProjectFile>

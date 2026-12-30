@@ -1,0 +1,31 @@
+<XFProjectFile>
+    <itemName>3000_Data_Extract_FABINT</itemName>
+    <projectItemType>Dashboard</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dashboard name="3000_Data_Extract_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" dashboardGroup="Data Extract (INT)" description="" pageCaption="Data Extract" dashboardType="Embedded" layoutType="Grid" isInitiallyVisible="true" loadDashboardTaskType="NoTask">
+    <displayFormat>BorderPaddingLeft = 2</displayFormat>
+    <DashboardDefinition>
+        <ShowTitle>true</ShowTitle>
+        <Notes />
+        <DynamicDashboardDefinition>
+            <ComponentTemplateRepeatItems />
+        </DynamicDashboardDefinition>
+        <CustomControlDbrdDefinition RequiredInputParameters="" />
+        <GridLayoutDefinition>
+            <ColumnDefinitions>
+                <ColumnDefinition ColumnType="Component" Width="*" />
+            </ColumnDefinitions>
+            <RowDefinitions>
+                <RowDefinition RowType="Component" Height="40" />
+                <RowDefinition RowType="Component" Height="*" />
+            </RowDefinitions>
+        </GridLayoutDefinition>
+        <ScrollPosition>Default</ScrollPosition>
+    </DashboardDefinition>
+    <componentMembers>
+        <componentMember name="lbl_DataExtractTitle_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+        <componentMember name="Embedded 3010_Extract_Content_FABINT" left="" top="" width="" height="" dockPosition="Left" />
+    </componentMembers>
+</dashboard>]]></content>
+</XFProjectFile>

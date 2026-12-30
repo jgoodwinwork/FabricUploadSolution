@@ -1,6 +1,8 @@
 #region using directives
 using OneStream.Shared.Common;
 using OneStream.Shared.Wcf;
+using System;
+using System.Collections.Generic;
 #endregion
 
 namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
@@ -12,26 +14,51 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         private readonly SessionInfo si;
         #endregion
 
-        #region contructor
+        #region constructor
         public XFBRController(SessionInfo si)
         {
             this.si = si;
         }
         #endregion
 
-        #region get active instance name
-        public string GetActiveInstanceName(DashboardWorkspace workspace)
+        #region get OneLake folder
+        public string GetOneLakeFolder(Guid workspaceId)
         {
+            // connection settings are held in the file upload instance
+            Dictionary<string, string> config = IntegrationConfig.GetConfigurationByInstance(
+                si, workspaceId, (int)ProcessType.FileUpload, new[] { ConfigConstants.DataUrl });
 
-            // active instance parameter
-            string activeInstanceParam = HelperMethods.GetParameterName(SolutionSettings.ParamActiveInstance);
+            // path is workspace/lakehouse/folder, only show the folder
+            string url = config[ConfigConstants.DataUrl];
+            string[] pathParts = new Uri(url).AbsolutePath.Trim('/').Split('/', 3);
 
-            // get active instance
-            string activeInstance = HelperMethods.GetParameter(si, workspace.WorkspaceID, activeInstanceParam);
+            return pathParts.Length == 3 ? Uri.UnescapeDataString(pathParts[2]) : url;
+        }
+        #endregion
 
-            // get instance display name from active instance 
-            return IntegrationConfig.GetInstanceNameFromNumber(si, workspace.WorkspaceID, int.Parse(activeInstance));
+        #region get data extract settings
+        public string GetExportSettings(Guid workspaceId)
+        {
+            // FDX settings are held in the data export instance
+            // not validated, a missing setting is shown as blank so the page still opens
+            Dictionary<string, string> config = IntegrationConfig.GetConfigurationByInstance(
+                si, workspaceId, (int)ProcessType.DataExport);
 
+            return string.Format(SolutionSettings.ExportSettingsLabel,
+                config.XFGetValue(ConfigConstants.FdxCube, string.Empty), config.XFGetValue(ConfigConstants.FdxEntityFilter, string.Empty),
+                config.XFGetValue(ConfigConstants.FdxConsMember, string.Empty), config.XFGetValue(ConfigConstants.FdxViewMember, string.Empty));
+        }
+        #endregion
+
+        #region get selected time filter
+        public string GetSelectedTime(DashboardStringFunctionArgs args)
+        {
+            string timeFilter = args.CustomSubstVars.XFGetValue(
+                HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamExportTimeFilter), string.Empty);
+
+            // empty or only the prefix, nothing selected
+            return string.IsNullOrWhiteSpace(timeFilter) || timeFilter.Trim().XFEqualsIgnoreCase("T#")
+                ? SolutionSettings.ExportNoTimeLabel : timeFilter;
         }
         #endregion
 

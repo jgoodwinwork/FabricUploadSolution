@@ -19,7 +19,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         public string ProcessName { get; set; }
         public int LogType { get; set; } = (int)LogLevels.NoLog; // Default, no log added unless fatal exception
         public bool IncTimestamp { get; set; } = false;
-        public string LineDivider { get; set; } = "-----------------------------------------------";
 
         public enum LogLevels
         {
@@ -30,28 +29,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         #endregion
 
         #region Constructors
-
-        // Constructor
-        public SimpleLogger()
-        {
-
-            _si = new SessionInfo(); // Assign session info
-            Logger = new StringBuilder(); // Initialize log entries
-            IncTimestamp = true; // include timestamp
-            LogType = (int)LogLevels.NoLog; // Default no log
-            ProcessName = string.Empty;
-
-        }
-
-        // Constructor
-        public SimpleLogger(bool isDebug)
-        {
-            _si = new SessionInfo(); // Assign session info
-            if (isDebug)
-                LogType = (int)LogLevels.Debug; // Set if Debug
-            Logger = new StringBuilder(); // Initialize log entries
-            ProcessName = string.Empty;
-        }
 
         // Constructor
         public SimpleLogger(SessionInfo si, bool isDebug, string procType, bool incTimestamp)
@@ -99,17 +76,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         }
 
         /// <summary>
-        ///  Append to process name
-        /// </summary>
-        /// <param name="msg">message to append to process name</param>
-        public void AppendToProcessName(string msg)
-        {
-
-            ProcessName = $"{ProcessName}{msg}";
-
-        }
-
-        /// <summary>
         /// Write log entries to OneStream log
         /// </summary>
         public void WriteToLog()
@@ -136,16 +102,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 }
 
             }
-        }
-
-        /// <summary>
-        /// Returns log entries as string
-        /// </summary>
-        public string GetLog()
-        {
-
-            return Logger.ToString();
-
         }
 
         // Is Detailed Logging Enabled

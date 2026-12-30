@@ -329,5 +329,4 @@ planned at the moment.
 
 ## 9. Open items
 
-- Housekeeping: `.github/copilot-instructions.md`, `KantarTester` in the
-  `.sln`, Parquet.Net.
+None.

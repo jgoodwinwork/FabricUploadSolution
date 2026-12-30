@@ -1,0 +1,23 @@
+<XFProjectFile>
+    <itemName>btn_ExtractTimeFilter_FABINT</itemName>
+    <projectItemType>DashboardComponent</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<component name="btn_ExtractTimeFilter_FABINT" workspace="xCust_Kantar_Fabric_Integration" maintenanceUnit="Fabric Integration (FABINT)" description="" xfText="Select Time Filter" toolTip="" componentType="Button" templateParameterValues="" brText1="" brText2="" boundParameterName="ExportTimeFilter_FABINT" paramValueForButtonClick="" applyParamValueToCurrentDbrd="true" selectionChangedSaveType="NoAction" selectionChangedPovActionType="NoAction" selectionChangedTaskType="NoTask" selectionChangedUIActionType="Refresh" selectionChangedNavigationType="NoAction">
+    <displayFormat>BackgroundColor = OSDarkGray, Bold = True, FontSize = 16, HorizontalAlignment = Left, HoverColor = OSLightGray, LabelBold = True, RoundedBorders = True, Width = 160</displayFormat>
+    <dashboardsToRedraw>3320_Extract_Time_Right_FABINT</dashboardsToRedraw>
+    <componentDefinition>
+        <XFButtonDefinition ButtonType="MemberFilterBuilderDialog">
+            <ImageFileSourceType>Unknown</ImageFileSourceType>
+            <ImageUrlOrFullFileName />
+            <PageNumber />
+            <ExcelSheet />
+            <ExcelNamedRange />
+            <MemberFilterBuilderInfo>
+                <DefaultMemberFilter>T#</DefaultMemberFilter>
+            </MemberFilterBuilderInfo>
+        </XFButtonDefinition>
+    </componentDefinition>
+    <adapterMembers />
+</component>]]></content>
+</XFProjectFile>

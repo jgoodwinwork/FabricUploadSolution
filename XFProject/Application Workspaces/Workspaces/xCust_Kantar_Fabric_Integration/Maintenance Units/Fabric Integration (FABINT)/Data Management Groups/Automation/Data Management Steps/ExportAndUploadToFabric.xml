@@ -1,0 +1,15 @@
+<XFProjectFile>
+    <itemName>ExportAndUploadToFabric</itemName>
+    <projectItemType>DataManagementStep</projectItemType>
+    <projectItemChildType>Unknown</projectItemChildType>
+    <sourceCodeFileName />
+    <content><![CDATA[<dataManagementStep name="ExportAndUploadToFabric" dataManagementGroup="Automation" description="Export And Upload To Fabric" stepType="ExecuteBusinessRule">
+    <stepDefinition>
+        <DataMgmtExecuteBRDefinition>
+            <UseDetailedLogging>false</UseDetailedLogging>
+            <BusinessRuleName>WSMU</BusinessRuleName>
+            <Parameters />
+        </DataMgmtExecuteBRDefinition>
+    </stepDefinition>
+</dataManagementStep>]]></content>
+</XFProjectFile>
