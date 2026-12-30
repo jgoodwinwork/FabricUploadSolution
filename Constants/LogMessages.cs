@@ -15,9 +15,8 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         public static readonly string SuppliedParameter = "Supplied parameter {0}: {1}";
         public static readonly string FileNotFound = "File '{0}' not found";
         public static readonly string GetApiConfig = "Retrieving and validating API configuration";
-        public static readonly string CreateExportFile = "Creating data export file";
-
-        public static readonly string Instance = "Instance name : {0}";
+        public static readonly string ConvertToParquet = "Converting data to parquet";
+        public static readonly string CreateExportFile = "Creating data export file: {0}";
 
         // auth
         public static readonly string GetAccessToken = "Retrieving access token.{0}URL: {1}";
@@ -27,7 +26,9 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         public static readonly string FileToUpload = "File '{0}' will be uploaded";
         public static readonly string UploadingFile = "Uploading file: {0}";
         public static readonly string FileUploaded = "File has been uploaded";
+        public static readonly string FolderNotFound = "OneLake folder not found. Check DATA_URL in the configuration: {0}";
         public static readonly string FabricUrl = "Fabric URL: {0}";
+        public static readonly string ResponseBody = "Response body: {0}";
 
         // FDX
         public const string GetFdxConfig = "Retrieving and validating data extract configuration";

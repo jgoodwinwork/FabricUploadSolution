@@ -20,22 +20,20 @@ Last updated: 2026-12-30
   extracted read-only to the session scratchpad for the automation page.
 - Fabric (OneLake) is the customer's environment. Only John runs tests that
   upload to or list it.
-- Last push: 2026-12-30, steps 8 to 10 (compiled, no differences afterwards).
+- Last push: 2026-12-30, steps 8 to 12 (compiled, no differences afterwards).
 
 ## Where we are
 
-**Code step 11 next,** starting with `RestClientException`. Setup and code steps 8
-to 10 are done.
+**Code step 13 next,** the Data Extract page. Setup and code steps 8 to 12 are done.
 
 The assembly on the server matches the local code. The dashboards on the server
 are ahead of `XFProject\`, which is re-extracted in step 15.
 
-### Until step 12
+### Before go-live
 
-- File upload debug logging is off. `Automation` still reads the debug key from
-  instance 8888, which has gone.
-- The sequences still pass `Instance=Fabric`, so `IntegrationInstance_FABINT`
-  must keep its `Fabric` item.
+- The large extract (about 8M rows) has not been tested, John only has small test
+  data. Run it with the customer's data, by file and with `Memory=True`, and note
+  the times.
 
 ### Until step 15
 
@@ -71,14 +69,19 @@ customer's.
 | 8. `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType` | Done 2026-12-30, builds locally. Old settings kept in a `To be removed` block and `SettingsType` kept in `ConfigEnums` until their last users are reworked |
 | 9. `SimpleLogger`, `HelperMethods` | Done 2026-12-30, builds locally. Six old helpers kept in a `To be removed` block until their last users are reworked. Newtonsoft now only in `IntegrationConfig` and `ConfigGrid` |
 | 10. Config grid, validation, components, XFBR, dashboard clean-up | Done 2026-12-30, pushed and loaded. John ran the 11 settings page tests, all passed. Stored JSON checked afterwards: 13 rows, right instances, no leftovers. Old dashboard objects deleted in OneStream (including the unused `txtb_Process_Log_FABINT`), extract shows no broken references |
-| 11. `RestClientException`, `RestClient` | Not started |
-| 12. `Automation`, `DMStepService`, DM steps and sequences | Not started |
+| 11. `RestClientException`, `RestClient` | Done 2026-12-30, builds locally. Retries and upload checked against a local stub server, not OneLake. `UploadFileStream` kept in a `To be removed` block until `Automation` is reworked |
+| 12. `Automation`, `DMStepService`, DM steps and sequences | Done 2026-12-30, pushed and loaded. John ran the step 12 tests against the test OneLake, all passed except the large extract, which could not be run. OneLake created a missing folder on upload, so a folder check was added and tested. Old POC sequences deleted |
 | 13. Data Extract page | Not started |
 | 14. OneLake Files page | Not started |
 | 15. Clean-up, re-extract, final commit | Not started |
 
 ## Decisions
 
+- 2026-12-30: the data extract always deletes its parquet file, including when the
+  upload fails. The file upload never deletes the original.
+- 2026-12-30: both processes fail if the `DATA_URL` folder does not exist.
+- 2026-12-30: `GetParquetStreamAsync` returns a `MemoryStream` (confirmed by John),
+  so it works with `UploadStream` and no temporary test is needed.
 - 2026-12-30: navigation sets the instance. API Settings passes 1 and Data
   Extract Settings passes 2, so the Select Instance combo goes.
 - 2026-12-30: the time filter on the Data Extract page is left to the user, and

@@ -7,27 +7,27 @@ using System;
 
 namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 {
-	public class DMStepService : IWsasDataManagementStepV800
-	{
+    public class DMStepService : IWsasDataManagementStepV800
+    {
         public void ProcessDataManagementStep(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, ExtenderArgs args)
         {
-            try
-            {
-                if (brGlobals == null && workspace == null && args?.DataMgmtArgs == null) return;
 
-                #region upload file to fabric
-                if (args.DataMgmtArgs.CurrentStep.Step.Name.XFEqualsIgnoreCase("UploadFileToFabric"))
-                {
-                    // create instance of class to manage processes and execute workflow process
-                    new Automation(si, args).UploadFileToFabric();
-                }
-                #endregion
+            if (brGlobals == null && workspace == null && args?.DataMgmtArgs == null) return;
 
-            }
-            catch (Exception ex)
+            switch (args.DataMgmtArgs.CurrentStep.Step.Name)
             {
-                throw new XFException(si, ex);
+                case SolutionSettings.DMStepFileUpload:
+                    new Automation(si, args).FileUpload();
+                    break;
+
+                case SolutionSettings.DMStepDataExport:
+                    new Automation(si, args).DataExport();
+                    break;
+
+                default:
+                    throw new NotImplementedException("Data Management Step not implemented: " + args.DataMgmtArgs.CurrentStep.Step.Name);
             }
+
         }
-	}
+    }
 }

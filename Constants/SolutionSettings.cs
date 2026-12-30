@@ -93,22 +93,5 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         // navigation menu bound parameter (not suffixed)
         public const string ParamNavMenuBound = "Navigation_MenuSelection";
 
-        // ------------------------ To be removed (used by older classes) ------------------------------
-
-        public const string GlobalInstance = "9999";
-        public const string DebugInstance = "8888";
-        public const string ParamActiveInstance = "IntegrationActiveInstance";
-
-        public const string ExportFilePrefix = "DataExportPOC_";
-        public const string ExportFileType = ".parquet";
-
-        public const string FdxCubeName = "GROUP";
-        public const string FdxEntityFilter = "E#KLWWT.Base";
-        public const string FdxConsName = "USD";
-        public const string FdxViewName = "Periodic";
-        public const string FdxScenarioFilter = "S#ACTUAL_CY_BUDRate";
-        public const string FdxTimeFilter = "T#2026M1";
-        public const string FdxFilter = "Amount <> 0 AND UD5 Not In ('TXM_UnMatched','TXM_Matched')";
-
     }
 }

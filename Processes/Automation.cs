@@ -1,161 +1,83 @@
-#region using directives 
+#region using directives
 using OneStream.Data.DataFrame;
 using OneStream.Shared.Common;
 using OneStream.Shared.Wcf;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.IO;
-
-// Reference HelperMethods
-using Helper = Workspace.__WsNamespacePrefix.__WsAssemblyName.HelperMethods;
-// Reference LogMesaages
-using LogMsg = Workspace.__WsNamespacePrefix.__WsAssemblyName.LogMessages; 
-// Reference SolutionSettings
-using Settings = Workspace.__WsNamespacePrefix.__WsAssemblyName.SolutionSettings; 
+using System.Text.RegularExpressions;
+// reference LogMessages
+using LogMsg = Workspace.__WsNamespacePrefix.__WsAssemblyName.LogMessages;
 #endregion
 
 namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 {
-	public class Automation
-	{
+    public class Automation
+    {
+        // Manage different processes
+
         #region Properties/Fields
         private readonly SessionInfo si;
         private readonly ExtenderArgs args;
         #endregion
 
         #region Constructors
-        public Automation(SessionInfo si, ExtenderArgs args = null)
+        public Automation(SessionInfo si, ExtenderArgs args)
         {
             this.si = si;
             this.args = args;
         }
         #endregion
 
-        #region upload file to fabric
-        public void UploadFileToFabric()
+        #region File Upload Process
+        public void FileUpload()
         {
-            // process to upload a file from OneStream to Fabric OneLake
-            // POC upload file from file share
+            // upload a file from the groups administrators folder to Fabric OneLake
             // filename will be passed in
-            // for the POC the file will be in the groups administrators folder
 
-            Guid workspaceId = args.DataMgmtArgs.CurrentStep.Step.WorkspaceID;
-
-            // get debug/global settings
-            var settings = IntegrationConfig.GetDebugAndGlobalSettings(si, workspaceId);
-
-            // initialize logger, whether to debug will be set in configuration setting grid
-            var logger = new SimpleLogger(si,
-                HelperMethods.GetValueFromDictionaryOrBool(settings, ConfigConstants.DebugFileUpload),
-                "Fabric File Upload", true);
+            // initialize logger (debug set from configuration) - true = include timestamp
+            var logger = new SimpleLogger(si, false, SolutionSettings.ProcessLogFileUpload, true);
 
             try
             {
-                // get parameter from solution settings
-                string configDataParam = Helper.GetParameterName(Settings.ParamConfigData);
-                string activeInstanceParam = Helper.GetParameterName(Settings.ParamActiveInstance);
-                string configInstances = Helper.GetParameterName(Settings.ParamInstances);
+                logger.RuleName = GetType().Name; // Update rule name
 
-                logger.RuleName = GetType().Name; // update rule name	
+                // get connection settings and set debug
+                Dictionary<string, string> config = GetApiConfig(logger, ConfigConstants.DebugFileUpload);
 
                 logger.AppendToLoggerWithDM(LogMsg.ProcessStarted, args, 0m);
 
                 // validate parameters
                 logger.AppendToLogger(LogMsg.ValidateParams);
 
-                // get instance name
-                string instanceName = args.NameValuePairs.XFGetValue("Instance", string.Empty);
-
-                int instanceNumber;
-
-                // if instance name is passed in then get instance number from name
-                if (!string.IsNullOrWhiteSpace(instanceName))
-                {
-                    // get instance value
-                    instanceNumber = IntegrationConfig.GetInstanceNumberFromName(si, workspaceId, instanceName);
-
-                }
-                else
-                {
-                    // get active instance
-                    instanceNumber = int.Parse(Helper.GetParameter(si, workspaceId, activeInstanceParam));
-                    instanceName = IntegrationConfig.GetInstanceNameFromNumber(si, workspaceId, instanceNumber);
-                }
-
-                logger.AppendToLogger(string.Format(LogMsg.Instance, instanceName));
-
-                // check process type
-                string process = args.NameValuePairs.XFGetValue("Type", string.Empty);
-
-                // parameter not passed in, throw error
-                if (string.IsNullOrEmpty(process)) throw new ArgumentException(string.Format(LogMsg.ParameterMissing, "Type"));
-
-                // settings type
-                ProcessType processType = Helper.ParseEnum<ProcessType>(process);
-
-                // filename
                 string filename = args.NameValuePairs.XFGetValue("Filename", string.Empty);
+                if (string.IsNullOrWhiteSpace(filename)) throw new ArgumentException(string.Format(LogMsg.ParameterMissing, "Filename"));
 
-                // if process type is dataexport then call method to run the export process
-                if (processType == ProcessType.DataExport)
-                    filename = DataExportToParquet(logger);
-
-                // parameter not passed in, throw error
-                if (string.IsNullOrEmpty(filename)) throw new ArgumentException(string.Format(LogMsg.ParameterMissing, "Filename"));
-
-                string fullFilePath = Path.Combine(Helper.GetGroupsAdminFolder(si),filename);
+                // full path of file in groups admin folder
+                string fullFilePath = Path.Combine(HelperMethods.GetGroupsAdminFolder(si), filename);
 
                 if (!System.IO.File.Exists(fullFilePath)) throw new FileNotFoundException(string.Format(LogMsg.FileNotFound, filename));
 
                 logger.AppendToLogger(string.Format(LogMsg.FileToUpload, filename));
 
-                logger.AppendToLogger(LogMsg.GetApiConfig);
-
-                // get config info
-                var configInfo = IntegrationConfig.GetConfigurationByInstance(si, workspaceId, instanceNumber);
-
-                // validate required keys exist in configuration
-                Helper.ValidateKeysExist(ConfigConstants.ApiRequiredKeys, configInfo);
-
-                logger.AppendToLogger(string.Format(LogMsg.GetSecret, "OAuth2", configInfo[ConfigConstants.OAuthClientSecret]));
-
-                // retrieve client secret from key vault
-                string apiSecret = HelperMethods.GetSecret(si, configInfo[ConfigConstants.OAuthClientSecret]);
-
-                logger.AppendToLogger(LogMsg.SecretRetrieved);
-
-                // intialize REST client
-                var rc = new RestClient(SolutionSettings.ApiMaxRetries, SolutionSettings.ApiWaitTime, SolutionSettings.ApiTimeout, logger);
-
-                // get and store OAuth access token
-                rc.GetAccessToken(configInfo[ConfigConstants.OAuthTokenUrl], 
-                    configInfo[ConfigConstants.OAuthClientId], apiSecret,
-                    configInfo[ConfigConstants.OAuthGrantType], configInfo[ConfigConstants.OAuthScope]);
-
-                logger.AppendToLogger(string.Format(LogMsg.UploadingFile, filename));
-
-                var fabricUrl = configInfo[ConfigConstants.DataUrl] + filename;
-
-                logger.AppendToLogger($"Fabric URL: {fabricUrl}");
+                // get access token and check folder
+                RestClient client = ConnectToFabric(logger, config);
 
                 // upload file
-                rc.UploadFileStream(fullFilePath, fabricUrl);
-
-                // delete data export file depending on type
-                if (processType == ProcessType.DataExport)
-                    System.IO.File.Delete(fullFilePath);
+                using (var fileStream = System.IO.File.OpenRead(fullFilePath))
+                {
+                    UploadToFabric(logger, config, client, fileStream, filename);
+                }
 
                 logger.AppendToLogger(LogMsg.ProcessComplete);
 
             }
             catch (Exception ex)
             {
-                logger.LogType = (int)SimpleLogger.LogLevels.Fatal; // Set logger as fatal
+                LogFailure(logger, ex); // set logger as fatal and add exception
 
-                // add exception to log
-                logger.AppendToLogger($"{ex.Message}{Environment.NewLine}{logger.ProcessName} process failed");
-
-                throw;
+                throw new XFException(si, ex);
             }
             finally
             {
@@ -165,36 +87,180 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         }
         #endregion
 
-        #region execute data export and produce parquet file
-        public string DataExportToParquet(SimpleLogger logger)
+        #region Data Export Process
+        public void DataExport()
         {
-            // Execute FDX, convert to dataframe and write out parquet to file share
-            // POC will be fixed values for FDX
-            
-            // filename with timestamp
-            string filename = Settings.ExportFilePrefix + DateTime.UtcNow.ToString(Settings.ExportFileTimestamp) + Settings.ExportFileType;
+            // execute FDX, convert to parquet and upload to Fabric OneLake
+            // scenario and time will be passed in, other FDX settings are from configuration
+            // parquet is written to a file before the upload unless Memory=True is passed in
 
-            // full path of file in groups admin folder
-            string fullFilePath = Path.Combine(Helper.GetGroupsAdminFolder(si), filename);
+            // initialize logger (debug set from configuration) - true = include timestamp
+            var logger = new SimpleLogger(si, false, SolutionSettings.ProcessLogDataExport, true);
 
-            // get scenario type // POC single scenario
-            ScenarioType scenType = Helper.GetScenarioType(si, Settings.FdxScenarioFilter.Replace("S#",string.Empty));
+            try
+            {
+                logger.RuleName = GetType().Name; // Update rule name
+
+                // get connection settings and set debug
+                Dictionary<string, string> config = GetApiConfig(logger, ConfigConstants.DebugDataExport);
+
+                logger.AppendToLoggerWithDM(LogMsg.ProcessStarted, args, 0m);
+
+                // validate parameters
+                logger.AppendToLogger(LogMsg.ValidateParams);
+
+                // scenario and time without the dimension prefix, used for the file name
+                string scenario = GetMemberParameter("Scenario", "S#");
+                string time = GetMemberParameter("Time", "T#");
+
+                // keep in memory or use a file (default)
+                bool.TryParse(args.NameValuePairs.XFGetValue("Memory", string.Empty), out bool useMemory);
+                logger.AppendToLogger(string.Format(LogMsg.ExportRoute, useMemory ? "memory" : "file"));
+
+                // get FDX settings
+                logger.AppendToLogger(LogMsg.GetFdxConfig);
+
+                Dictionary<string, string> fdxConfig = IntegrationConfig.GetConfigurationByInstance(si,
+                    args.DataMgmtArgs.CurrentStep.Step.WorkspaceID, (int)ProcessType.DataExport, ConfigConstants.FdxRequiredKeys);
+
+                // get access token and check folder before running FDX
+                RestClient client = ConnectToFabric(logger, config);
+
+                // name of file to create in OneLake
+                string filename = GetExportFileName(scenario, time);
+
+                // execute FDX and get results as parquet
+                using MemoryStream parquetStream = GetParquetStream(logger, fdxConfig, scenario);
+
+                if (useMemory)
+                {
+                    // upload from memory
+                    UploadToFabric(logger, config, client, parquetStream, filename);
+                }
+                else
+                {
+                    // full path of file in groups admin folder
+                    string fullFilePath = Path.Combine(HelperMethods.GetGroupsAdminFolder(si), filename);
+
+                    try
+                    {
+                        logger.AppendToLogger(string.Format(LogMsg.CreateExportFile, filename));
+
+                        // write stream to file
+                        using (var fileStream = System.IO.File.Create(fullFilePath))
+                        {
+                            parquetStream.Position = 0;
+                            parquetStream.CopyTo(fileStream);
+                        }
+
+                        // release memory before upload
+                        parquetStream.Dispose();
+
+                        // upload file
+                        using (var fileStream = System.IO.File.OpenRead(fullFilePath))
+                        {
+                            UploadToFabric(logger, config, client, fileStream, filename);
+                        }
+                    }
+                    finally
+                    {
+                        // always delete file, including when the upload fails
+                        System.IO.File.Delete(fullFilePath);
+                    }
+                }
+
+                logger.AppendToLogger(LogMsg.ProcessComplete);
+
+            }
+            catch (Exception ex)
+            {
+                LogFailure(logger, ex); // set logger as fatal and add exception
+
+                throw new XFException(si, ex);
+            }
+            finally
+            {
+                logger.WriteToLog(); // Write to log if debug or fatal
+            }
+
+        }
+        #endregion
+
+        #region get connection settings and set debug
+        private Dictionary<string, string> GetApiConfig(SimpleLogger logger, string debugKey)
+        {
+            logger.AppendToLogger(LogMsg.GetApiConfig);
+
+            // connection and debug settings are held in the file upload instance
+            Dictionary<string, string> config = IntegrationConfig.GetConfigurationByInstance(si,
+                args.DataMgmtArgs.CurrentStep.Step.WorkspaceID, (int)ProcessType.FileUpload, ConfigConstants.ApiRequiredKeys);
+
+            // set debug from configuration
+            logger.SetDebug(HelperMethods.GetBoolOrDefault(config, debugKey));
+
+            return config;
+        }
+        #endregion
+
+        #region get member parameter without dimension prefix
+        private string GetMemberParameter(string name, string prefix)
+        {
+            // prefix is optional when passed in
+            string value = args.NameValuePairs.XFGetValue(name, string.Empty)
+                .Replace(prefix, string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
+
+            // empty or only the prefix
+            if (string.IsNullOrEmpty(value)) throw new ArgumentException(string.Format(LogMsg.ParameterMissing, name));
+
+            return value;
+        }
+        #endregion
+
+        #region get name of data export file
+        private static string GetExportFileName(string scenario, string time)
+        {
+            // same run time for both dates
+            DateTime runTime = DateTime.UtcNow;
+
+            string filename = string.Format(SolutionSettings.ExportFileName, runTime.ToString(SolutionSettings.ExportFileDate),
+                scenario, time, runTime.ToString(SolutionSettings.ExportFileTimestamp));
+
+            // replace characters which are not safe in a file name or url
+            return Regex.Replace(filename, "[^A-Za-z0-9._-]", "_");
+        }
+        #endregion
+
+        #region execute FDX and return parquet stream
+        private MemoryStream GetParquetStream(SimpleLogger logger, Dictionary<string, string> fdxConfig, string scenario)
+        {
+            // FDX settings from configuration
+            string cube = fdxConfig[ConfigConstants.FdxCube];
+            string entityFilter = fdxConfig[ConfigConstants.FdxEntityFilter];
+            string consMember = fdxConfig[ConfigConstants.FdxConsMember];
+            string viewMember = fdxConfig[ConfigConstants.FdxViewMember];
+            string dataFilter = fdxConfig[ConfigConstants.FdxDataFilter];
+
+            // scenario is a single member
+            string scenarioFilter = $"S#{scenario}";
+
+            // time filter is used as passed in, prefix added if it was not included
+            string timeFilter = args.NameValuePairs.XFGetValue("Time", string.Empty).Trim();
+            if (!timeFilter.StartsWith("T#", StringComparison.OrdinalIgnoreCase)) timeFilter = $"T#{timeFilter}";
+
+            // get scenario type
+            ScenarioType scenType = HelperMethods.GetScenarioType(si, scenario);
 
             // log out FDX information
-            logger.AppendToLoggerWithDM(String.Format(LogMsg.LogFdxDetails, Settings.FdxCubeName, 
-                Settings.FdxEntityFilter, Settings.FdxConsName, Settings.FdxScenarioFilter, 
-                Settings.FdxTimeFilter, Settings.FdxViewName, Settings.FdxFilter),args,0.1m);
+            logger.AppendToLoggerWithDM(string.Format(LogMsg.LogFdxDetails, cube, entityFilter, consMember,
+                scenarioFilter, timeFilter, viewMember, dataFilter), args, 10m);
 
             // execute FDX Data Unit
-            DataTable dt = BRApi.Import.Data.FdxExecuteDataUnit(si, Settings.FdxCubeName, Settings.FdxEntityFilter, Settings.FdxConsName,
-            scenType.Id, Settings.FdxScenarioFilter, Settings.FdxTimeFilter, Settings.FdxViewName, Settings.FdxRemoveNoData,
-            Settings.FdxFilter, Settings.FdxParallelCount, false);
+            DataTable dt = BRApi.Import.Data.FdxExecuteDataUnit(si, cube, entityFilter, consMember,
+                scenType.Id, scenarioFilter, timeFilter, viewMember, SolutionSettings.FdxRemoveNoData,
+                dataFilter, SolutionSettings.FdxParallelCount, false);
 
             // check if data returned
-            if (dt == null || dt.Rows.Count == 0)
-            {
-                throw new Exception(LogMsg.LogFdxNoData); // no results throw error
-            }
+            if (dt == null || dt.Rows.Count == 0) throw new Exception(LogMsg.LogFdxNoData);
 
             logger.AppendToLogger(string.Format(LogMsg.LogFdxDataRows, dt.Rows.Count)); // log number of rows
 
@@ -205,19 +271,62 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
             dt.Clear();
             dt = null;
 
-            // write out to DataFrame to parquet file
-            logger.AppendToLoggerWithDM(LogMsg.CreateExportFile,args,0.5m);
+            logger.AppendToLoggerWithDM(LogMsg.ConvertToParquet, args, 50m);
 
             // get parquet stream from DataFrame
-            using var parquetStream = dFrame.GetParquetStreamAsync().GetAwaiter().GetResult();
-
-            // write stream to file
-            using var fileStream = System.IO.File.Create(fullFilePath);
-            parquetStream.CopyTo(fileStream);
-
-            return filename;
+            return dFrame.GetParquetStreamAsync().GetAwaiter().GetResult();
         }
+        #endregion
 
+        #region get access token and check folder
+        private RestClient ConnectToFabric(SimpleLogger logger, Dictionary<string, string> config)
+        {
+            logger.AppendToLogger(string.Format(LogMsg.GetSecret, "OAuth2", config[ConfigConstants.OAuthClientSecret]));
+
+            // retrieve client secret from key vault
+            string apiSecret = HelperMethods.GetSecret(si, config[ConfigConstants.OAuthClientSecret]);
+
+            logger.AppendToLogger(LogMsg.SecretRetrieved);
+
+            // initialize REST client
+            var client = new RestClient(SolutionSettings.ApiMaxRetries, SolutionSettings.ApiWaitTime, SolutionSettings.ApiTimeout, logger);
+
+            // get and store OAuth access token
+            client.GetAccessToken(config[ConfigConstants.OAuthTokenUrl],
+                config[ConfigConstants.OAuthClientId], apiSecret,
+                config[ConfigConstants.OAuthGrantType], config[ConfigConstants.OAuthScope]);
+
+            // folder must exist, it would be created by the upload
+            client.CheckFolderExists(config[ConfigConstants.DataUrl]);
+
+            return client;
+        }
+        #endregion
+
+        #region upload stream to fabric
+        private void UploadToFabric(SimpleLogger logger, Dictionary<string, string> config, RestClient client, Stream stream, string filename)
+        {
+            logger.AppendToLoggerWithDM(string.Format(LogMsg.UploadingFile, filename), args, 80m);
+
+            string fabricUrl = $"{config[ConfigConstants.DataUrl].TrimEnd('/')}/{filename}";
+            logger.AppendToLogger(string.Format(LogMsg.FabricUrl, fabricUrl));
+
+            // upload file
+            client.UploadStream(stream, fabricUrl);
+
+            logger.AppendToLogger(LogMsg.FileUploaded);
+        }
+        #endregion
+
+        #region log failure
+        private static void LogFailure(SimpleLogger logger, Exception ex)
+        {
+            // add response body to log if returned
+            if (ex is RestClientException restEx && !string.IsNullOrWhiteSpace(restEx.ResponseBody))
+                logger.AppendToLogger(string.Format(LogMsg.ResponseBody, restEx.ResponseBody));
+
+            logger.LogFatal(ex);
+        }
         #endregion
 
     }

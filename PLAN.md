@@ -125,6 +125,9 @@ Unchanged in behaviour. The DM step passes `Filename`, read from
 Groups/Administrators, and the file is sent with `UploadStream` using a
 `FileStream`.
 
+Both processes check that the `DATA_URL` folder exists before the upload, because
+OneLake would create a missing one. The data extract checks before running FDX.
+
 ---
 
 ## 5. Data extract flow
@@ -136,8 +139,8 @@ Groups/Administrators, and the file is sent with `UploadStream` using a
    released before the upload.
 4. The upload depends on `Memory`:
    - **Not passed, or not `True` (default):** the parquet is written to a file
-     in Groups/Administrators, uploaded from a `FileStream`, then deleted, as
-     today.
+     in Groups/Administrators, uploaded from a `FileStream`, then deleted. It is
+     also deleted if the upload fails.
    - **`Memory=True`:** the parquet stream goes straight to OneLake, with no
      file.
 
@@ -166,7 +169,7 @@ several. Characters that aren't safe in a file name or URL are replaced with `_`
   - A line showing the cube, entity filter, cons and view, read from instance 2
     of the grid with an XFBR.
   - Scenario combo, bound to a delimited list parameter with the scenarios
-    hardcoded for now.
+    hardcoded for now: `Actual` and `ACTUAL_CY_BUDRate`.
   - Select Time Filter button, which opens the member filter builder (`T#`),
     with the chosen filter shown beside it.
   - Run button, which executes the DM sequence directly so OneStream shows its
@@ -222,6 +225,24 @@ there, and nothing else changed.
 
 The debug keys are only saved at this point. They take effect in step 12.
 
+**File upload and data extract (step 12):** run from the DM sequences, by me only.
+
+| # | Do | Check |
+|---|---|---|
+| 1 | Run Upload File To Fabric with a file in Groups/Administrators | The file is in OneLake with the same size, and the original is still in the folder |
+| 2 | Run it with a file name that does not exist | Fails with "not found" and a fatal log |
+| 3 | Run it with `Filename` blank | Fails with "was not supplied" |
+| 4 | Run Export And Upload To Fabric with `Memory` blank | The parquet is in OneLake with the right name, and no parquet is left in Groups/Administrators |
+| 5 | Open the parquet from test 4 | The row count matches the number in the debug log |
+| 6 | Run it with `Memory=True` | The log says "memory", and the row count matches test 4 |
+| 7 | Run it with a time filter such as `T#2026.Base` | The name has `2026.Base` |
+| 8 | Run it with `Scenario` blank, then with `Time` as `T#` | Each fails straight away with "was not supplied" |
+| 9 | Run it with a scenario that does not exist | Fails with "not found" |
+| 10a | Change the folder in `DATA_URL` to one that does not exist, then run both sequences | Both fail with "OneLake folder not found", the data extract before FDX runs, and no folder is created |
+| 10b | Change the lakehouse ID in `DATA_URL`, then run both sequences. Put `DATA_URL` back | Both fail with "OneLake folder not found", the uploaded file's original is still there and no parquet is left behind |
+| 11 | Set each debug key to `False` and run both, then back to `True` | A log is only written when that process's key is `True` |
+| 12 | Run the largest extract, with and without `Memory=True` | Both complete. Note the times |
+
 ---
 
 ## 8. Build order
@@ -254,27 +275,24 @@ last class using them is reworked, so the project builds after every file:
     and sequences. Remove the FDX members, `ExportFilePrefix`,
     `ExportFileType` and the active instance from `SolutionSettings`, and the
     debug, global and instance-name methods from `IntegrationConfig`. **Test**
-    the file upload, then the extract from a sequence, with and without
-    `Memory=True`.
+    the file upload, then the extract from a sequence (section 7).
 13. Data Extract page. **Test** from the dashboard.
 14. List-paths in `RestClient`, `Automation.ListOneLakeFiles`, the
     `DataSetService` route and the Files page. **Test.**
 15. Turn grid deletes off again in `dg_ConfigSettings_FABINT`.
     Remove Newtonsoft (and Parquet.Net if unused), remove every `TEMP-TEST`,
-    check the `To be removed` blocks in `SolutionSettings` and
-    `HelperMethods` are gone,
+    check the `To be removed` blocks in `SolutionSettings`, `HelperMethods`,
+    `IntegrationConfig` and `RestClient` are gone,
     re-extract the XF Project, update README and PROGRESS, commit.
 
 ### Temporary test code
 
-Anything temporary is marked `TEMP-TEST` and removed in step 15. Planned: a
-check of `GetParquetStreamAsync`'s stream type and whether it can seek
-(step 11).
+Anything temporary is marked `TEMP-TEST` and removed in step 15. None
+planned at the moment.
 
 ---
 
 ## 9. Open items
 
-- Which scenarios go in the hardcoded list (step 13).
 - Housekeeping: `.github/copilot-instructions.md`, `KantarTester` in the
   `.sln`, Parquet.Net.

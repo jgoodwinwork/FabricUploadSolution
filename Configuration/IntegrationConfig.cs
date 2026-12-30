@@ -124,53 +124,5 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         }
         #endregion
 
-        // To be removed (used by older classes)
-
-        #region get instance name from number
-        public static string GetInstanceNameFromNumber(SessionInfo si, Guid workspaceId, int instance)
-        {
-
-            return HelperMethods.GetParamterDisplayItemFromValue(si,
-                HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamInstances),
-                instance.ToString(), workspaceId);
-
-        }
-        #endregion
-
-        #region get instance number from name
-        public static int GetInstanceNumberFromName(SessionInfo si, Guid workspaceId, string instanceName)
-        {
-            // get instances parameter value based on name
-            var value = HelperMethods.GetParamterValueFromDisplayItem(
-                si,
-                HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamInstances),
-                instanceName,
-                workspaceId);
-
-            if (!int.TryParse(value, out int instanceNumber))
-            {
-                throw new ArgumentException($"Instance '{instanceName}' must map to a valid integer.");
-            }
-
-            return instanceNumber;
-        }
-        #endregion
-
-        #region get debug and global setting
-        public static Dictionary<string, string> GetDebugAndGlobalSettings(SessionInfo si, Guid workspaceId)
-        {
-            // get debug settings
-            var debugSettings = GetConfigurationByInstance(si, workspaceId, int.Parse(SolutionSettings.DebugInstance));
-
-            // get global settings
-            var globalSettings = GetConfigurationByInstance(si, workspaceId, int.Parse(SolutionSettings.GlobalInstance));
-
-            // combine debug and global settings
-            return globalSettings.Concat(debugSettings)
-                                .GroupBy(kv => kv.Key)
-                                .ToDictionary(g => g.Key, g => g.First().Value);
-        }
-        #endregion
-
     }
 }
