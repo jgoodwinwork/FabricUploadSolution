@@ -52,6 +52,13 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
             // set selected menu page to be the same as the default content page
             loadDashboardTaskResult.ModifiedCustomSubstVars.Add(SolutionSettings.ParamNavMenuBound, defaultPage);
 
+            // set scenario and time filter back to their default values
+            string scenarioParam = HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamExportScenario);
+            string timeParam = HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamExportTimeFilter);
+
+            loadDashboardTaskResult.ModifiedCustomSubstVars.Add(scenarioParam, HelperMethods.GetParameterDefaultValue(si, scenarioParam, workspace.WorkspaceID));
+            loadDashboardTaskResult.ModifiedCustomSubstVars.Add(timeParam, HelperMethods.GetParameterDefaultValue(si, timeParam, workspace.WorkspaceID));
+
             return loadDashboardTaskResult;
 
         }

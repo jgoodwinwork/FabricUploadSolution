@@ -50,7 +50,7 @@ The file list is a ceiling. Nothing is added without my approval.
 | `DataAdapters/NavigationMenuAdapter.cs` | MasterDrilling |
 | `ServiceFactory/ServiceFactory.cs` | MasterDrilling |
 | `ServiceFactory/FactoryServices/ComponentService.cs` | MasterDrilling; `SetActiveInstance` route removed |
-| `ServiceFactory/FactoryServices/DashboardService.cs` | MasterDrilling |
+| `ServiceFactory/FactoryServices/DashboardService.cs` | MasterDrilling. The onload also sets the scenario and time filter back to their defaults (step 13) |
 | `ServiceFactory/FactoryServices/DataSetService.cs` | MasterDrilling, plus the `ListOneLakeFiles` route (BankSFTP) |
 | `ServiceFactory/FactoryServices/DMStepService.cs` | MasterDrilling switch on the two step names |
 | `ServiceFactory/FactoryServices/DynamicGridService.cs` | MasterDrilling |
@@ -70,7 +70,7 @@ unused.
 - **Settings pages:** navigation sets the instance. Each page passes it as a
   literal parameter value, the way the Debug page passed `SettingsType`, and
   shows the same grid:
-  - API Settings (`1000_Config_Settings_FABINT`, the default page):
+  - API Settings (`1000_Config_Settings_FABINT`):
     `IntegrationInstance_FABINT=1`.
   - Data Extract Settings (new, replaces Debug Settings):
     `IntegrationInstance_FABINT=2`.
@@ -78,7 +78,8 @@ unused.
 - **Grid deletes:** turned on in `dg_ConfigSettings_FABINT` for testing only
   (`AllowDeletes` and `ShowRemoveRowButton`), and turned off again in step 15.
 - **Add:** the Data Extract page (step 13) and the OneLake Files page (step 14),
-  with their nav items.
+  with their nav items. Data Extract (`3000_Data_Extract_FABINT`) is the default
+  page. It does not use the page instance.
 - **Seed JSON:** the 8888 debug key moves to instance 1, the instance 2 keys are
   added and the trailing `{}` is removed.
 - **Rename the DM sequences (step 12):** `Upload File To Fabric (POC1)` becomes
@@ -90,6 +91,10 @@ unused.
 - **DM parameters (step 12):** `Instance` and `Type` are removed from both
   sequences and from the code. The file upload passes `Filename`; the data
   extract passes `Scenario`, `Time` and optionally `Memory`.
+- **Dashboard sequence (step 13):** `Export And Upload To Fabric Db` runs the same
+  step with no parameters of its own, because a sequence's own values override the
+  ones a button passes. `Export And Upload To Fabric` keeps its values, for Data
+  Management, scheduling and `Memory=True`.
 
 ---
 
@@ -167,18 +172,21 @@ several. Characters that aren't safe in a file name or URL are replaced with `_`
   `Integration`, workspace `xCust_Bawag`, maintenance unit `Oracle`), without
   the account filter or the task status:
   - A line showing the cube, entity filter, cons and view, read from instance 2
-    of the grid with an XFBR.
+    of the grid with an XFBR. A missing setting shows as blank, so the page
+    still opens.
   - Scenario combo, bound to a delimited list parameter with the scenarios
-    hardcoded for now: `Actual` and `ACTUAL_CY_BUDRate`.
+    hardcoded for now: `Actual` and `ACTUAL_CY_BUDRate` (default).
   - Select Time Filter button, which opens the member filter builder (`T#`),
     with the chosen filter shown beside it.
-  - Run button, which executes the DM sequence directly so OneStream shows its
-    own progress window, as MasterDrilling's `btn_Workflow_Import_INT` does.
-    Arguments: `{<sequence>}{Scenario=|!<param>!|,Time=[|!<param>!|]}`. It does
+  - Export/Upload button, which executes `Export And Upload To Fabric Db` directly
+    so OneStream shows its own progress window, as MasterDrilling's
+    `btn_Workflow_Import_INT` does. Arguments: `{<sequence>}{Scenario=|!<param>!|,Time=[|!<param>!|]}`. It does
     not pass `Memory`, so the page always uses the file route.
 
   The time filter is left to the user, so it can hold more than one member. The
   DM step fails with a clear message if Scenario or Time is empty (or only `T#`).
+  The scenario and time go back to their defaults when the solution is opened, not
+  when moving between pages.
 - **OneLake Files:** like BankSFTP's Files page. Lists the `DATA_URL` folder,
   files only, no recursion: Name / Size (KB) / Last Modified. List only.
 
@@ -207,10 +215,10 @@ each test step says what to run and what to check.
 
 | # | Do | Check |
 |---|---|---|
-| 1 | Open the dashboard | API Settings shows, with instance 1 keys only |
+| 1 | Open API Settings | Instance 1 keys only |
 | 2 | Select Data Extract Settings | Title changes, `FDX_*` keys only |
 | 3 | Switch between the two several times | The grid changes every time |
-| 4 | Close on Data Extract Settings, reopen | Opens on API Settings with instance 1 keys |
+| 4 | Close on Data Extract Settings, reopen | Opens on the default page (Data Extract since step 13), and API Settings has instance 1 keys |
 | 5 | On each page change a value and save, switch away and back, then reopen | The new value is kept and the other page is unchanged |
 | 6 | On each page add a test key, save, then delete it and save | It only shows on the page it was added to, and is gone after the delete |
 | 7 | On each page add a key that is already there | "already exists", nothing saved |
@@ -242,6 +250,19 @@ The debug keys are only saved at this point. They take effect in step 12.
 | 10b | Change the lakehouse ID in `DATA_URL`, then run both sequences. Put `DATA_URL` back | Both fail with "OneLake folder not found", the uploaded file's original is still there and no parquet is left behind |
 | 11 | Set each debug key to `False` and run both, then back to `True` | A log is only written when that process's key is `True` |
 | 12 | Run the largest extract, with and without `Memory=True` | Both complete. Note the times |
+
+**Data Extract page (step 13):** run by me only.
+
+| # | Do | Check |
+|---|---|---|
+| 1 | Open the page | The cube, entity filter, cons and view match Data Extract Settings, the scenario is `ACTUAL_CY_BUDRate` and the time label says nothing is selected |
+| 2 | Set the `Export And Upload To Fabric` defaults to `Scenario` `Actual` and `Time` `T#2026M1`. On the page pick `ACTUAL_CY_BUDRate` and a different time, then Export/Upload | The log and the file name have the page's values, not the sequence's |
+| 3 | Pick `Actual` and another time, then Export/Upload | The log and the file name change to match |
+| 4 | Pick more than one time member | The log has them all in the time filter |
+| 5 | Open the page and click Export/Upload without picking a time | Fails with "was not supplied", and does not use the sequence's default time |
+| 6 | Change a value in Data Extract Settings, then go back to the page | The settings line shows the new value |
+| 7 | Open the solution, go to Data Extract Settings, then API Settings, then back | Opens on Data Extract, and each settings page has only its own keys |
+| 8 | Pick a scenario and time, close the solution, then reopen it | The scenario is `ACTUAL_CY_BUDRate` and the time label says nothing is selected |
 
 ---
 

@@ -35,6 +35,12 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         // timestamp for file
         public const string ExportFileTimestamp = "yyyyMMdd_HHmmss";
 
+        // settings shown on the data extract page (cube, entity filter, cons, view)
+        public const string ExportSettingsLabel = "Static Members ➡ Cube: {0}, Entity: {1}, Cons: {2}, View: {3}";
+
+        // shown on the data extract page before a time filter is selected
+        public const string ExportNoTimeLabel = "No time filter selected";
+
         // ----------------------------- Navigation Menu --------------------------------------
 
         // width of navigation main menu
@@ -86,6 +92,12 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
         // main content page
         public const string ParamMainContent = "MainContentPage";
+
+        // scenario selected on the data extract page
+        public const string ParamExportScenario = "ExportScenario";
+
+        // time filter selected on the data extract page
+        public const string ParamExportTimeFilter = "ExportTimeFilter";
 
         // administration menu name
         public const string MenuTitleNameAdmin = "Manage";

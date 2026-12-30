@@ -20,11 +20,11 @@ Last updated: 2026-12-30
   extracted read-only to the session scratchpad for the automation page.
 - Fabric (OneLake) is the customer's environment. Only John runs tests that
   upload to or list it.
-- Last push: 2026-12-30, steps 8 to 12 (compiled, no differences afterwards).
+- Last push: 2026-12-30, steps 8 to 13 (compiled, no differences afterwards).
 
 ## Where we are
 
-**Code step 13 next,** the Data Extract page. Setup and code steps 8 to 12 are done.
+**Code step 14 next,** the OneLake Files page. Setup and code steps 8 to 13 are done.
 
 The assembly on the server matches the local code. The dashboards on the server
 are ahead of `XFProject\`, which is re-extracted in step 15.
@@ -38,6 +38,8 @@ are ahead of `XFProject\`, which is re-extracted in step 15.
 ### Until step 15
 
 - Deletes are on in the settings grid (`dg_ConfigSettings_FABINT`) for testing.
+- `Export And Upload To Fabric` may still have `Scenario` as `Actual` from the
+  step 13 tests. Check its values before the re-extract.
 
 ### Test OneLake
 
@@ -71,12 +73,19 @@ customer's.
 | 10. Config grid, validation, components, XFBR, dashboard clean-up | Done 2026-12-30, pushed and loaded. John ran the 11 settings page tests, all passed. Stored JSON checked afterwards: 13 rows, right instances, no leftovers. Old dashboard objects deleted in OneStream (including the unused `txtb_Process_Log_FABINT`), extract shows no broken references |
 | 11. `RestClientException`, `RestClient` | Done 2026-12-30, builds locally. Retries and upload checked against a local stub server, not OneLake. `UploadFileStream` kept in a `To be removed` block until `Automation` is reworked |
 | 12. `Automation`, `DMStepService`, DM steps and sequences | Done 2026-12-30, pushed and loaded. John ran the step 12 tests against the test OneLake, all passed except the large extract, which could not be run. OneLake created a missing folder on upload, so a folder check was added and tested. Old POC sequences deleted |
-| 13. Data Extract page | Not started |
+| 13. Data Extract page | Done 2026-12-30, pushed and loaded. John ran the page tests against the test OneLake, all passed. The first run of test 2 used the sequence's own values, so the page now has its own sequence with none. John adjusted some component sizes in OneStream, so the server has the correct version of the page |
 | 14. OneLake Files page | Not started |
 | 15. Clean-up, re-extract, final commit | Not started |
 
 ## Decisions
 
+- 2026-12-30: a DM sequence's own parameter values override the ones a button
+  passes. The page runs `Export And Upload To Fabric Db`, which has none, and the
+  original sequence is kept as it was.
+- 2026-12-30: Data Extract is the default page. The settings pages each set their
+  own instance, so this has no effect on the instance numbers.
+- 2026-12-30: the scenario and time filter go back to their defaults when the
+  solution is opened.
 - 2026-12-30: the data extract always deletes its parquet file, including when the
   upload fails. The file upload never deletes the original.
 - 2026-12-30: both processes fail if the `DATA_URL` folder does not exist.

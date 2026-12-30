@@ -1,5 +1,6 @@
 #region using directives
 using OneStream.Shared.Common;
+using OneStream.Shared.Wcf;
 using System;
 using System.Collections.Generic;
 #endregion
@@ -29,6 +30,32 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
             // get OneLake folder
             return config[ConfigConstants.DataUrl];
+        }
+        #endregion
+
+        #region get data extract settings
+        public string GetExportSettings(Guid workspaceId)
+        {
+            // FDX settings are held in the data export instance
+            // not validated, a missing setting is shown as blank so the page still opens
+            Dictionary<string, string> config = IntegrationConfig.GetConfigurationByInstance(
+                si, workspaceId, (int)ProcessType.DataExport);
+
+            return string.Format(SolutionSettings.ExportSettingsLabel,
+                config.XFGetValue(ConfigConstants.FdxCube, string.Empty), config.XFGetValue(ConfigConstants.FdxEntityFilter, string.Empty),
+                config.XFGetValue(ConfigConstants.FdxConsMember, string.Empty), config.XFGetValue(ConfigConstants.FdxViewMember, string.Empty));
+        }
+        #endregion
+
+        #region get selected time filter
+        public string GetSelectedTime(DashboardStringFunctionArgs args)
+        {
+            string timeFilter = args.CustomSubstVars.XFGetValue(
+                HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamExportTimeFilter), string.Empty);
+
+            // empty or only the prefix, nothing selected
+            return string.IsNullOrWhiteSpace(timeFilter) || timeFilter.Trim().XFEqualsIgnoreCase("T#")
+                ? SolutionSettings.ExportNoTimeLabel : timeFilter;
         }
         #endregion
 

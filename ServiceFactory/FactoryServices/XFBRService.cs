@@ -18,6 +18,8 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 return args.FunctionName switch
                 {
                     "GetOneLakeFolder" => new XFBRController(si).GetOneLakeFolder(workspace.WorkspaceID),
+                    "GetExportSettings" => new XFBRController(si).GetExportSettings(workspace.WorkspaceID),
+                    "GetSelectedTime" => new XFBRController(si).GetSelectedTime(args),
                     _ => throw new NotImplementedException($"Function name '{args.FunctionName}' is not being managed.")
                 };
 
