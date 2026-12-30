@@ -24,8 +24,8 @@ Last updated: 2026-12-30
 
 ## Where we are
 
-**Paused 2026-12-18 after setup.** All setup steps are done. Code step 8 is
-next: `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType`.
+**Code step 9 next:** `SimpleLogger`, then `HelperMethods`. Setup and code step 8
+are done.
 Nothing has been pushed to OneStream in this rework.
 
 ### Out of sync with the server
@@ -35,6 +35,8 @@ Nothing has been pushed to OneStream in this rework.
 - `SolutionSettings.cs`: `FdxTimeFilter` `T#2026M1` locally, `T#2026.Base` on the server
 - `GridValidation.cs`: stray `Renci` using removed locally
 - `Automation.cs`: two log calls use `AppendToLoggerWithDM` with progress values locally
+
+The step 8 files are also local only. Nothing has been pushed to OneStream since.
 
 ### Test OneLake
 
@@ -63,7 +65,7 @@ customer's.
 
 | Step | Status |
 |---|---|
-| 8. `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType` | Not started |
+| 8. `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType` | Done 2026-12-30, builds locally. Old settings kept in a `To be removed` block and `SettingsType` kept in `ConfigEnums` until their last users are reworked |
 | 9. `SimpleLogger`, `HelperMethods` | Not started |
 | 10. Config grid, validation, components, XFBR, dashboard clean-up | Not started |
 | 11. `RestClientException`, `RestClient` | Not started |
@@ -74,6 +76,14 @@ customer's.
 
 ## Decisions
 
+- 2026-12-30: two DM steps, `UploadFileToFabric` and `ExportAndUploadToFabric`.
+  The `Instance` and `Type` parameters are removed (step 12).
+- 2026-12-30: both debug keys are kept together in instance 1; instance 2 holds
+  only the five `FDX_*` keys, all required, including the data filter.
+- 2026-12-30: the `(POC1)` and `(POC2)` suffixes are removed from the DM
+  sequences (step 12).
+- 2026-12-29: the data extract uses a file by default; `Memory=True` on the DM
+  sequence keeps it in memory. The dashboard always uses the file route.
 - 2026-12-18: the 9.4 reference assembly package stays in the csproj.
 - 2026-12-18: the GitHub repo must be SHA-1; a SHA-256 repo rejected the push and
   was recreated.

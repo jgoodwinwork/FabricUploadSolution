@@ -1,24 +1,3 @@
-﻿#region using directives
-using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Data.Common;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using Microsoft.CSharp;
-using OneStream.Finance.Database;
-using OneStream.Finance.Engine;
-using OneStream.Shared.Common;
-using OneStream.Shared.Database;
-using OneStream.Shared.Engine;
-using OneStream.Shared.Wcf;
-using OneStream.Stage.Database;
-using OneStream.Stage.Engine;
-using OneStreamWorkspacesApi;
-using OneStreamWorkspacesApi.V800;
-#endregion
-
 namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 {
     public class LogMessages
@@ -48,8 +27,11 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         public static readonly string FileToUpload = "File '{0}' will be uploaded";
         public static readonly string UploadingFile = "Uploading file: {0}";
         public static readonly string FileUploaded = "File has been uploaded";
+        public static readonly string FabricUrl = "Fabric URL: {0}";
 
         // FDX
+        public const string GetFdxConfig = "Retrieving and validating data extract configuration";
+        public const string ExportRoute = "Data extract will be uploaded from: {0}"; // file or memory
         public const string LogFdxDetails = "Executing FDX Data Unit function with:\nCube: {0}\nEntity Filter: {1}\nCons: {2}\nScenario Filter: {3}\nTime Filter: {4}\nView: {5}\nData Filter: {6}";
         public const string LogFdxNoData = "FDX returned no results";
         public const string LogFdxDataRows = "FDX returned {0} rows of data";

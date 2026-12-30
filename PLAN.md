@@ -66,13 +66,19 @@ unused.
   `btn_SftpTestConn_FABINT`, and the `IntegrationActiveInstance`,
   `IntegrationKeyName` and `ParamFlag` parameters.
 - **Keep:** the config page and its `IntegrationInstance_FABINT` combo
-  (Upload = 1, Data Extract = 2), so both instances can be edited.
+  (Fabric = 1, Data Extract = 2), so both instances can be edited.
 - **Add:** the Data Extract and OneLake Files pages and their nav items.
 - **Seed JSON:** the 8888 debug key moves to instance 1, the instance 2 keys are
   added and the trailing `{}` is removed.
 - **Rename the DM sequences (step 12):** `Upload File To Fabric (POC1)` becomes
   `Upload File To Fabric`, and `Export And Upload To Fabric (POC2)` becomes
   `Export And Upload To Fabric`.
+- **DM steps (step 12):** one per process. `UploadFileToFabric` is kept for the
+  file upload and `ExportAndUploadToFabric` is added for the data extract, with
+  its sequence pointed at it.
+- **DM parameters (step 12):** `Instance` and `Type` are removed from both
+  sequences and from the code. The file upload passes `Filename`; the data
+  extract passes `Scenario`, `Time` and optionally `Memory`.
 
 ---
 
@@ -83,10 +89,11 @@ no Global (9999) or Debug (8888) instance.
 
 | Instance | Keys |
 |---|---|
-| 1 `FileUpload` | OAuth keys, `DATA_URL`, its debug key |
-| 2 `DataExport` | Cube, entity filter, consolidation member, view member, data filter, its debug key |
+| 1 `FileUpload` (shown as Fabric) | OAuth keys, `DATA_URL`, `DEBUG_PROCESS_FILE_UPLOAD`, `DEBUG_PROCESS_DATA_EXPORT` |
+| 2 `DataExport` (shown as Data Extract) | `FDX_CUBE`, `FDX_ENTITY_FILTER`, `FDX_CONS_MEMBER`, `FDX_VIEW_MEMBER`, `FDX_DATA_FILTER` |
 
-The data extract reads instance 1 for the connection and instance 2 for FDX.
+The data extract reads instance 1 for the connection and its debug key, and
+instance 2 for FDX. Both debug keys are kept together in instance 1.
 Parallel count, remove no data, file prefix and timestamp format stay in
 `SolutionSettings`. Secrets stay in Cloud Administration Tools; the grid holds
 secret names only.
@@ -184,23 +191,31 @@ each test step says what to run and what to check.
 6. PLAN.md, PROGRESS.md, README.md.
 7. Git: `git init`, first commit, repo created, remote added, push.
 
-**Code (one file per turn, test after each group):**
+**Code (one file per turn, test after each group).** Old members stay until the
+last class using them is reworked, so the project builds after every file:
 
-8. `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType` (remove
-   `ConfigEnums`).
+8. `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType` (moved out
+   of `ConfigEnums`, which keeps `SettingsType` until step 10).
 9. `SimpleLogger`, `HelperMethods`.
 10. `DataTableExtensions`, `IntegrationConfig`, `ConfigGrid`, `GridValidation`,
     `ComponentController` / `ComponentService`, `XFBRController` /
-    `XFBRService`. Dashboard objects: remove the old pages and parameters,
-    re-seed the JSON. **Test the grid** for both instances.
+    `XFBRService`, `DashboardService`, `DynamicGridService`,
+    `NavigationMenuAdapter`, `ServiceFactory`. Remove `ConfigEnums`. Dashboard
+    objects: remove the old pages and parameters,
+    re-seed the JSON. Remove the grid and instance settings nothing uses any
+    more from `SolutionSettings`. **Test the grid** for both instances.
 11. `RestClientException`, `RestClient`.
 12. `Automation` (file upload, then data export), `DMStepService`, DM steps
-    and sequences. **Test** the file upload, then the extract from a sequence,
-    with and without `Memory=True`.
+    and sequences. Remove the FDX members, `ExportFilePrefix`,
+    `ExportFileType` and the active instance from `SolutionSettings`, and the
+    debug, global and instance-name methods from `IntegrationConfig`. **Test**
+    the file upload, then the extract from a sequence, with and without
+    `Memory=True`.
 13. Data Extract page. **Test** from the dashboard.
 14. List-paths in `RestClient`, `Automation.ListOneLakeFiles`, the
     `DataSetService` route and the Files page. **Test.**
 15. Remove Newtonsoft (and Parquet.Net if unused), remove every `TEMP-TEST`,
+    check the `To be removed` block in `SolutionSettings` is gone,
     re-extract the XF Project, update README and PROGRESS, commit.
 
 ### Temporary test code
@@ -214,7 +229,6 @@ check of `GetParquetStreamAsync`'s stream type and whether it can seek
 ## 9. Open items
 
 - How the Scenario and Time combos are populated (possibly member filters).
-- `FDX_*` key names.
 - FDX grid validation: the cube check BRApi, the entity filter approach, and
   whether the data filter is checked.
 - Housekeeping: `.github/copilot-instructions.md`, `KantarTester` in the
