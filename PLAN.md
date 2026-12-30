@@ -70,6 +70,9 @@ unused.
 - **Add:** the Data Extract and OneLake Files pages and their nav items.
 - **Seed JSON:** the 8888 debug key moves to instance 1, the instance 2 keys are
   added and the trailing `{}` is removed.
+- **Rename the DM sequences (step 12):** `Upload File To Fabric (POC1)` becomes
+  `Upload File To Fabric`, and `Export And Upload To Fabric (POC2)` becomes
+  `Export And Upload To Fabric`.
 
 ---
 
