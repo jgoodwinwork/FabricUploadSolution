@@ -1,30 +1,15 @@
 #region using directives
-using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Data.Common;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using Microsoft.CSharp;
-using OneStream.Finance.Database;
-using OneStream.Finance.Engine;
 using OneStream.Shared.Common;
-using OneStream.Shared.Database;
-using OneStream.Shared.Engine;
 using OneStream.Shared.Wcf;
-using OneStream.Stage.Database;
-using OneStream.Stage.Engine;
-using OneStream.Data.DataFrame;
-using OneStream.Data.DataFrame.Abstractions;
-using OneStreamWorkspacesApi;
 using OneStreamWorkspacesApi.V800;
+using System;
 #endregion
 
 namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 {
-	public class DynamicGridService : IWsasDynamicGridV800
-	{
+    public class DynamicGridService : IWsasDynamicGridV800
+    {
+        #region Get Dynamic Grid Data
         public XFDynamicGridGetDataResult GetDynamicGridData(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardDynamicGridArgs args)
         {
             try
@@ -36,7 +21,7 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                     // get configuration dynamic grid
                     $"{SolutionSettings.DynamicGridConfig}_{SolutionSettings.SolutionCode}" => new ConfigGrid().GetDynamicGridData(si, brGlobals, workspace, args),
                     _ => throw new NotImplementedException($"Grid not found name [{args.Component.Name}] is not assigned to a method.")
-                };				
+                };                
 
             }
             catch (Exception ex)
@@ -44,7 +29,9 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 throw new XFException(si, ex);
             }
         }
+        #endregion
 
+        #region Save Dynamic Grid Data
         public XFDynamicGridSaveDataResult SaveDynamicGridData(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardDynamicGridArgs args)
         {
             try
@@ -66,5 +53,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 throw new XFException(si, ex);
             }
         }
-	}
+        #endregion
+    }
 }

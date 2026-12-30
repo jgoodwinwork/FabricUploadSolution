@@ -1,8 +1,8 @@
 #region using directives
-using System;
 using OneStream.Shared.Common;
 using OneStream.Shared.Wcf;
 using OneStreamWorkspacesApi.V800;
+using System;
 #endregion
 
 namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
@@ -13,11 +13,11 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         {
             try
             {
-                if (brGlobals == null && workspace == null && args == null) return null;
+                if (brGlobals == null || workspace == null || args == null) return null;
 
                 return args.FunctionName switch
                 {
-                    "GetActiveInstanceName" => new XFBRController(si).GetActiveInstanceName(workspace),
+                    "GetOneLakeFolder" => new XFBRController(si).GetOneLakeFolder(workspace.WorkspaceID),
                     _ => throw new NotImplementedException($"Function name '{args.FunctionName}' is not being managed.")
                 };
 

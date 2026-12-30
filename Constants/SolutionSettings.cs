@@ -97,10 +97,7 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
         public const string GlobalInstance = "9999";
         public const string DebugInstance = "8888";
-        public const string ParamFlag = "ParamFlag";
-        public const string SettingsType = "SettingsType";
         public const string ParamActiveInstance = "IntegrationActiveInstance";
-        public const string ParamIntegrationKeyName = "IntegrationKeyName";
 
         public const string ExportFilePrefix = "DataExportPOC_";
         public const string ExportFileType = ".parquet";

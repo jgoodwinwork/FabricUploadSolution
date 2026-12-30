@@ -46,7 +46,7 @@ The file list is a ceiling. Nothing is added without my approval.
 | `Dashboards/Components/ComponentController.cs` | MasterDrilling. `SetActiveInstance` removed |
 | `Dashboards/DynamicGrids/ConfigGrid.cs` | MasterDrilling |
 | `Dashboards/DynamicGrids/GridValidation.cs` | MasterDrilling, plus the FDX member checks in section 3 |
-| `Dashboards/XFBR/XFBRController.cs` | `GetActiveInstanceName` replaced by the OneLake folder label (BankSFTP `GetDownloadDir`) |
+| `Dashboards/XFBR/XFBRController.cs` | `GetActiveInstanceName` replaced by the OneLake folder label (BankSFTP `GetDownloadDir`). FDX settings and selected time labels for the Data Extract page (`xCust_Bawag`) added in step 13 |
 | `DataAdapters/NavigationMenuAdapter.cs` | MasterDrilling |
 | `ServiceFactory/ServiceFactory.cs` | MasterDrilling |
 | `ServiceFactory/FactoryServices/ComponentService.cs` | MasterDrilling; `SetActiveInstance` route removed |
@@ -54,7 +54,7 @@ The file list is a ceiling. Nothing is added without my approval.
 | `ServiceFactory/FactoryServices/DataSetService.cs` | MasterDrilling, plus the `ListOneLakeFiles` route (BankSFTP) |
 | `ServiceFactory/FactoryServices/DMStepService.cs` | MasterDrilling switch on the two step names |
 | `ServiceFactory/FactoryServices/DynamicGridService.cs` | MasterDrilling |
-| `ServiceFactory/FactoryServices/XFBRService.cs` | The OneLake folder label route |
+| `ServiceFactory/FactoryServices/XFBRService.cs` | The OneLake folder label route, then the two Data Extract page labels (step 13) |
 
 `KantarFabric.csproj` keeps the `OneStream.Platform.ReferenceAssemblies` 9.4
 package. `Newtonsoft.Json` is removed, and `Parquet.Net` too if confirmed
@@ -62,12 +62,23 @@ unused.
 
 ### Dashboard objects (XF Project, `Fabric Integration (FABINT)`)
 
-- **Remove:** the Debug and Global settings pages, Set Active Instance,
+- **Remove:** the Debug and Global settings pages, Set Active Instance, the
+  Select Instance combo (`cbx_IntegationInstance_FABINT`) and its
+  `1100_ConfigSelector_FABINT` dashboard, `lbl_ActiveInstance_FABINT`,
   `btn_SftpTestConn_FABINT`, and the `IntegrationActiveInstance`,
   `IntegrationKeyName` and `ParamFlag` parameters.
-- **Keep:** the config page and its `IntegrationInstance_FABINT` combo
-  (Fabric = 1, Data Extract = 2), so both instances can be edited.
-- **Add:** the Data Extract and OneLake Files pages and their nav items.
+- **Settings pages:** navigation sets the instance. Each page passes it as a
+  literal parameter value, the way the Debug page passed `SettingsType`, and
+  shows the same grid:
+  - API Settings (`1000_Config_Settings_FABINT`, the default page):
+    `IntegrationInstance_FABINT=1`.
+  - Data Extract Settings (new, replaces Debug Settings):
+    `IntegrationInstance_FABINT=2`.
+- **Keep:** the `IntegrationInstance_FABINT` parameter, default 1.
+- **Grid deletes:** turned on in `dg_ConfigSettings_FABINT` for testing only
+  (`AllowDeletes` and `ShowRemoveRowButton`), and turned off again in step 15.
+- **Add:** the Data Extract page (step 13) and the OneLake Files page (step 14),
+  with their nav items.
 - **Seed JSON:** the 8888 debug key moves to instance 1, the instance 2 keys are
   added and the trailing `{}` is removed.
 - **Rename the DM sequences (step 12):** `Upload File To Fabric (POC1)` becomes
@@ -89,8 +100,8 @@ no Global (9999) or Debug (8888) instance.
 
 | Instance | Keys |
 |---|---|
-| 1 `FileUpload` (shown as Fabric) | OAuth keys, `DATA_URL`, `DEBUG_PROCESS_FILE_UPLOAD`, `DEBUG_PROCESS_DATA_EXPORT` |
-| 2 `DataExport` (shown as Data Extract) | `FDX_CUBE`, `FDX_ENTITY_FILTER`, `FDX_CONS_MEMBER`, `FDX_VIEW_MEMBER`, `FDX_DATA_FILTER` |
+| 1 `FileUpload` (API Settings page) | OAuth keys, `DATA_URL`, `DEBUG_PROCESS_FILE_UPLOAD`, `DEBUG_PROCESS_DATA_EXPORT` |
+| 2 `DataExport` (Data Extract Settings page) | `FDX_CUBE`, `FDX_ENTITY_FILTER`, `FDX_CONS_MEMBER`, `FDX_VIEW_MEMBER`, `FDX_DATA_FILTER` |
 
 The data extract reads instance 1 for the connection and its debug key, and
 instance 2 for FDX. Both debug keys are kept together in instance 1.
@@ -102,9 +113,9 @@ secret names only.
 
 - Boolean and secret keys, as MasterDrilling.
 - **Instance 2:** consolidation and view members with MasterDrilling's
-  `BRApi.Finance.Members.GetMember` call; a cube check (BRApi to be supplied); an
-  entity filter check (approach to agree, since it is a member filter such as
-  `E#KLWWT.Base`). The data filter is not validated unless agreed.
+  `BRApi.Finance.Members.GetMember` call, and the cube with
+  `BRApi.Finance.Cubes.GetCubeInfo`. The entity filter and data filter only have
+  to be filled in.
 
 ---
 
@@ -140,19 +151,31 @@ Volumes: up to ~8M rows × ~20 columns, ~46 MB parquet.
 `onestream2-d-<yyyyMMdd>-facts_<Scenario>_<Time>-<yyyyMMdd_HHmmss>.parquet`
 
 `onestream2-d` is fixed text. Both dates come from one UTC run time. Scenario
-and Time are used as passed in, without `S#` / `T#`. Time is always one value,
-a single member (`2026M1`) or one member filter (`2026.Base`), never a list.
+and Time are used as passed in, without `S#` / `T#`. Time is normally a single
+member (`2026M1`) or one member filter (`2026.Base`), but the user can pick
+several. Characters that aren't safe in a file name or URL are replaced with `_`
+(step 12).
 
 ---
 
 ## 6. Dashboard pages
 
-- **Data Extract:** Scenario combo, Time combo and a Run button, laid out like
-  the MasterDrilling automation page (Scenario combo in place of the label; Top
-  Profile and Import labels dropped). The Run button executes the DM sequence
-  directly, passing the combos as `{<sequence>}{Scenario=|!<param>!|,Time=|!<param>!|}`,
-  as MasterDrilling's `btn_Workflow_Import_INT` does. It does not pass
-  `Memory`, so the page always uses the file route.
+- **Data Extract:** laid out like the `Data Export To Oracle` dashboard (app
+  `Integration`, workspace `xCust_Bawag`, maintenance unit `Oracle`), without
+  the account filter or the task status:
+  - A line showing the cube, entity filter, cons and view, read from instance 2
+    of the grid with an XFBR.
+  - Scenario combo, bound to a delimited list parameter with the scenarios
+    hardcoded for now.
+  - Select Time Filter button, which opens the member filter builder (`T#`),
+    with the chosen filter shown beside it.
+  - Run button, which executes the DM sequence directly so OneStream shows its
+    own progress window, as MasterDrilling's `btn_Workflow_Import_INT` does.
+    Arguments: `{<sequence>}{Scenario=|!<param>!|,Time=[|!<param>!|]}`. It does
+    not pass `Memory`, so the page always uses the file route.
+
+  The time filter is left to the user, so it can hold more than one member. The
+  DM step fails with a clear message if Scenario or Time is empty (or only `T#`).
 - **OneLake Files:** like BankSFTP's Files page. Lists the `DATA_URL` folder,
   files only, no recursion: Name / Size (KB) / Last Modified. List only.
 
@@ -176,6 +199,28 @@ application (`Integration`) and abort on mismatch. `validate` and
 
 Nothing that uploads to or lists Fabric is run by Claude. I run those tests;
 each test step says what to run and what to check.
+
+**Settings pages (step 10):**
+
+| # | Do | Check |
+|---|---|---|
+| 1 | Open the dashboard | API Settings shows, with instance 1 keys only |
+| 2 | Select Data Extract Settings | Title changes, `FDX_*` keys only |
+| 3 | Switch between the two several times | The grid changes every time |
+| 4 | Close on Data Extract Settings, reopen | Opens on API Settings with instance 1 keys |
+| 5 | On each page change a value and save, switch away and back, then reopen | The new value is kept and the other page is unchanged |
+| 6 | On each page add a test key, save, then delete it and save | It only shows on the page it was added to, and is gone after the delete |
+| 7 | On each page add a key that is already there | "already exists", nothing saved |
+| 8 | Save an empty value on each page | Rejected, nothing saved |
+| 9 | API Settings: a debug key that is not True/False, a secret that is not in CAT | Each rejected with its own message |
+| 10 | Data Extract Settings: a cube, cons member and view member that do not exist | Each rejected with its own message |
+| 11 | Put the valid values back and save | "Configuration Saved" |
+
+Claude extracts the workspace to scratch before and after, and compares the
+stored JSON: each row has the right instance number, only instances 1 and 2 are
+there, and nothing else changed.
+
+The debug keys are only saved at this point. They take effect in step 12.
 
 ---
 
@@ -202,8 +247,8 @@ last class using them is reworked, so the project builds after every file:
     `XFBRService`, `DashboardService`, `DynamicGridService`,
     `NavigationMenuAdapter`, `ServiceFactory`. Remove `ConfigEnums`. Dashboard
     objects: remove the old pages and parameters,
-    re-seed the JSON. Remove the grid and instance settings nothing uses any
-    more from `SolutionSettings`. **Test the grid** for both instances.
+    add Data Extract Settings, re-seed the JSON. Remove the grid and instance settings nothing uses any
+    more from `SolutionSettings`. **Test the settings pages** (section 7).
 11. `RestClientException`, `RestClient`.
 12. `Automation` (file upload, then data export), `DMStepService`, DM steps
     and sequences. Remove the FDX members, `ExportFilePrefix`,
@@ -214,7 +259,8 @@ last class using them is reworked, so the project builds after every file:
 13. Data Extract page. **Test** from the dashboard.
 14. List-paths in `RestClient`, `Automation.ListOneLakeFiles`, the
     `DataSetService` route and the Files page. **Test.**
-15. Remove Newtonsoft (and Parquet.Net if unused), remove every `TEMP-TEST`,
+15. Turn grid deletes off again in `dg_ConfigSettings_FABINT`.
+    Remove Newtonsoft (and Parquet.Net if unused), remove every `TEMP-TEST`,
     check the `To be removed` blocks in `SolutionSettings` and
     `HelperMethods` are gone,
     re-extract the XF Project, update README and PROGRESS, commit.
@@ -229,8 +275,6 @@ check of `GetParquetStreamAsync`'s stream type and whether it can seek
 
 ## 9. Open items
 
-- How the Scenario and Time combos are populated (possibly member filters).
-- FDX grid validation: the cube check BRApi, the entity filter approach, and
-  whether the data filter is checked.
+- Which scenarios go in the hardcoded list (step 13).
 - Housekeeping: `.github/copilot-instructions.md`, `KantarTester` in the
   `.sln`, Parquet.Net.

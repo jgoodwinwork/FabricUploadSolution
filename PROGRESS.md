@@ -20,23 +20,26 @@ Last updated: 2026-12-30
   extracted read-only to the session scratchpad for the automation page.
 - Fabric (OneLake) is the customer's environment. Only John runs tests that
   upload to or list it.
-- Last push: none yet in this rework.
+- Last push: 2026-12-30, steps 8 to 10 (compiled, no differences afterwards).
 
 ## Where we are
 
-**Code step 10 next,** starting with `DataTableExtensions`. Setup and code steps 8
-and 9 are done.
-Nothing has been pushed to OneStream in this rework.
+**Code step 11 next,** starting with `RestClientException`. Setup and code steps 8
+to 10 are done.
 
-### Out of sync with the server
+The assembly on the server matches the local code. The dashboards on the server
+are ahead of `XFProject\`, which is re-extracted in step 15.
 
-`preview-push .` on 2026-12-18 showed three files where local is ahead:
+### Until step 12
 
-- `SolutionSettings.cs`: `FdxTimeFilter` `T#2026M1` locally, `T#2026.Base` on the server
-- `GridValidation.cs`: stray `Renci` using removed locally
-- `Automation.cs`: two log calls use `AppendToLoggerWithDM` with progress values locally
+- File upload debug logging is off. `Automation` still reads the debug key from
+  instance 8888, which has gone.
+- The sequences still pass `Instance=Fabric`, so `IntegrationInstance_FABINT`
+  must keep its `Fabric` item.
 
-The step 8 and 9 files are also local only. Nothing has been pushed to OneStream since.
+### Until step 15
+
+- Deletes are on in the settings grid (`dg_ConfigSettings_FABINT`) for testing.
 
 ### Test OneLake
 
@@ -44,8 +47,8 @@ Since 2026-12-30 the config grid on the server holds John's own test OneLake
 and OAuth values, not the customer's. `XFProject\` and `Export\` still hold the
 customer's.
 
-- **Step 10:** re-seed the config JSON from the server's current values. Loading
-  the `XFProject\` copy would overwrite the test values.
+- The config JSON was rebuilt in step 10 from the server's values. Never load the
+  `XFProject\` copy, it would overwrite the test values.
 - **Step 15:** put the customer's values back in the grid before the final
   re-extract, so the test values don't go into the repo.
 
@@ -67,7 +70,7 @@ customer's.
 |---|---|
 | 8. `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType` | Done 2026-12-30, builds locally. Old settings kept in a `To be removed` block and `SettingsType` kept in `ConfigEnums` until their last users are reworked |
 | 9. `SimpleLogger`, `HelperMethods` | Done 2026-12-30, builds locally. Six old helpers kept in a `To be removed` block until their last users are reworked. Newtonsoft now only in `IntegrationConfig` and `ConfigGrid` |
-| 10. Config grid, validation, components, XFBR, dashboard clean-up | Not started |
+| 10. Config grid, validation, components, XFBR, dashboard clean-up | Done 2026-12-30, pushed and loaded. John ran the 11 settings page tests, all passed. Stored JSON checked afterwards: 13 rows, right instances, no leftovers. Old dashboard objects deleted in OneStream (including the unused `txtb_Process_Log_FABINT`), extract shows no broken references |
 | 11. `RestClientException`, `RestClient` | Not started |
 | 12. `Automation`, `DMStepService`, DM steps and sequences | Not started |
 | 13. Data Extract page | Not started |
@@ -76,6 +79,10 @@ customer's.
 
 ## Decisions
 
+- 2026-12-30: navigation sets the instance. API Settings passes 1 and Data
+  Extract Settings passes 2, so the Select Instance combo goes.
+- 2026-12-30: the time filter on the Data Extract page is left to the user, and
+  the scenarios are a hardcoded delimited list for now.
 - 2026-12-30: two DM steps, `UploadFileToFabric` and `ExportAndUploadToFabric`.
   The `Instance` and `Type` parameters are removed (step 12).
 - 2026-12-30: both debug keys are kept together in instance 1; instance 2 holds

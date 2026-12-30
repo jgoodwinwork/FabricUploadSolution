@@ -1,21 +1,7 @@
 #region using directives
-using Microsoft.CSharp;
-using OneStream.Finance.Database;
-using OneStream.Finance.Engine;
 using OneStream.Shared.Common;
-using OneStream.Shared.Database;
-using OneStream.Shared.Engine;
 using OneStream.Shared.Wcf;
-using OneStream.Stage.Database;
-using OneStream.Stage.Engine;
-using OneStreamWorkspacesApi;
-using OneStreamWorkspacesApi.V800;
 using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Data.Common;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 #endregion
 
@@ -24,7 +10,8 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
     public class GridValidation
     {
 
-        // validate key value in row
+        #region validate grid row
+        // validate key and values in row
         // if does not pass validation, update grid result and return false
         public static bool RowValidated(SessionInfo si, XFEditedDataRow row, XFDynamicGridSaveDataResult gridResult)
         {
@@ -49,6 +36,18 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 return false;
             }
 
+            // true or false settings
+            if (ConfigConstants.BooleanKeys.Contains(keyName, StringComparer.OrdinalIgnoreCase))
+            {
+                // same parse as run time, so a saved value never silently falls back to the default
+                if (!bool.TryParse(keyValue, out _))
+                {
+                    SetGridErrorMessage(gridResult, $"Value for key: '{keyName}' must be True or False");
+                    return false;
+                }
+            }
+
+            // validate secret exists
             if (ConfigConstants.SecretKeys.Contains(keyName))
             {
                 if (!HelperMethods.SecretExists(si, keyValue))
@@ -58,18 +57,49 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 }
             }
 
+            // validate cube
+            if (keyName.Equals(ConfigConstants.FdxCube, StringComparison.OrdinalIgnoreCase))
+            {
+                if (BRApi.Finance.Cubes.GetCubeInfo(si, keyValue) == null)
+                {
+                    SetGridErrorMessage(gridResult, $"Cube: '{keyValue}' was not found.");
+                    return false;
+                }
+            }
+
+            // validate consolidation member
+            if (keyName.Equals(ConfigConstants.FdxConsMember, StringComparison.OrdinalIgnoreCase))
+            {
+                if (BRApi.Finance.Members.GetMember(si, (int)DimTypeId.Consolidation, keyValue) == null)
+                {
+                    SetGridErrorMessage(gridResult, $"Consolidation member: '{keyValue}' was not found.");
+                    return false;
+                }
+            }
+
+            // validate view member
+            if (keyName.Equals(ConfigConstants.FdxViewMember, StringComparison.OrdinalIgnoreCase))
+            {
+                if (BRApi.Finance.Members.GetMember(si, (int)DimTypeId.View, keyValue) == null)
+                {
+                    SetGridErrorMessage(gridResult, $"View member: '{keyValue}' was not found.");
+                    return false;
+                }
+            }
+
             return true;
         }
+        #endregion
 
+        #region grid result error message
         // return grid result error message
         public static void SetGridErrorMessage(XFDynamicGridSaveDataResult gridResult, string errorMessage)
         {
-
             gridResult.SaveDataTaskResult.IsOK = false;
             gridResult.DataTable = new XFDataTable();
             gridResult.SaveDataTaskResult.ShowMessageBox = true;
             gridResult.SaveDataTaskResult.Message = errorMessage;
-
         }
+        #endregion
     }
 }

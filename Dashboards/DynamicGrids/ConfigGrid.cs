@@ -1,72 +1,45 @@
 #region using directives
-using Newtonsoft.Json;
 using OneStream.Shared.Common;
 using OneStream.Shared.Wcf;
 using OneStreamWorkspacesApi.V800;
 using System;
 using System.Collections.Generic;
-using System.Data;
+using System.Globalization;
 using System.Linq;
-using static OneStream.Shared.Wcf.BREventOperationType.DataQuality;
+using System.Text.Json;
 #endregion
 
 namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 {
     public class ConfigGrid : IWsasDynamicGridV800
-	{
-		// integration configuration grid
-		
+    {
+        // integration configuration grid
+
         public XFDynamicGridGetDataResult GetDynamicGridData(SessionInfo si, BRGlobals brGlobals, DashboardWorkspace workspace, DashboardDynamicGridArgs args)
         {
             try
             {
 
-                // settings type
-                SettingsType settingType = HelperMethods.ParseEnum<SettingsType>(args.CustomSubstVars.XFGetValue(SolutionSettings.SettingsType));
-
-
-                // integration key name only currently required for integration settings
-                string integrationKeyName = settingType switch
-                {
-                    SettingsType.Config => HelperMethods.GetParameterName(SolutionSettings.ParamIntegrationKeyName),
-                    _ => string.Empty
-                };
-
-                // key value parameter, only currently for global settings
-                string valueParam = settingType switch
-                {
-                    SettingsType.Debug => HelperMethods.GetParameterName(SolutionSettings.ParamFlag),
-                    _ => string.Empty
-                };
-
-                // get instance, config is treated differently than debug and global which are fixed instance numbers
-                string activeInstance = settingType switch
-                {
-                    SettingsType.Config => args.CustomSubstVars.XFGetValue(HelperMethods.GetParameterName(SolutionSettings.ParamInstances)),
-                    SettingsType.Debug => SolutionSettings.DebugInstance,
-                    SettingsType.Global => SolutionSettings.GlobalInstance,
-                    _ => throw new ArgumentOutOfRangeException(nameof(settingType))
-                };
-
-                if (settingType == SettingsType.Config && (!int.TryParse(activeInstance, out _)))
-                    throw new ArgumentException($"Instance '{activeInstance}' is invalid. It must be a non‑empty numeric value.");
-
+                // get instance being edited
+                int activeInstance = GetActiveInstance(args);
 
                 // configuration data param
-                string configDataParam = HelperMethods.GetParameterName(SolutionSettings.ParamConfigData);
+                string configDataParam = HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamConfigData);
 
                 // read json config data
                 string configData = HelperMethods.GetParameter(si, workspace.WorkspaceID, configDataParam);
 
-
                 // get datatable by instance number and return to XFDataTable
-                XFDataTable dt = new XFDataTable(si, IntegrationConfig.GetDataTableByInstance(configData, int.Parse(activeInstance)), null, -1);
+                XFDataTable dt = new XFDataTable(si, IntegrationConfig.GetDataTableByInstance(configData, activeInstance), null, -1);
 
                 // build column definitions
+                // instance hidden, default puts new rows on the instance being edited
+                // key name not editable once added, delete and add again instead
                 List<XFDynamicGridColumnDefinition> columnDefinitions = new();
-                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = "Instance", IsVisible = TriStateBool.FalseValue, DefaultValue = activeInstance });
-                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = "KeyName", Description = "Name", AllowUpdates = TriStateBool.FalseValue, ParameterName = integrationKeyName });
-                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = "KeyValue", Description = "Value", BackgroundColor = XFColors.OSLighterGray, ParameterName = valueParam });
+                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = nameof(IntegrationConfig.Instance), IsVisible = TriStateBool.FalseValue, DefaultValue = activeInstance.ToString(CultureInfo.InvariantCulture) });
+                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = nameof(IntegrationConfig.KeyName), Description = "Name", AllowUpdates = TriStateBool.FalseValue });
+                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = nameof(IntegrationConfig.KeyValue), Description = "Value", BackgroundColor = XFColors.OSLighterGray });
+                columnDefinitions.Add(new XFDynamicGridColumnDefinition { ColumnName = nameof(IntegrationConfig.Description), Description = "Description", IsMultilineText = TriStateBool.TrueValue });
 
                 return new XFDynamicGridGetDataResult(dt, columnDefinitions, DataAccessLevel.AllAccess); // return grid result
 
@@ -85,14 +58,17 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
                 // Save configuration data as JSON in dashboard parameter
 
+                // get instance being edited
+                int activeInstance = GetActiveInstance(args);
+
                 // configuration data param
-                string configDataParam = HelperMethods.GetParameterName(SolutionSettings.ParamConfigData);
+                string configDataParam = HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamConfigData);
 
                 // read json config data
                 string jsonConfigData = HelperMethods.GetParameter(si, workspace.WorkspaceID, configDataParam);
 
-                // convert json to list of integration config data class
-                var configData = JsonConvert.DeserializeObject<List<IntegrationConfig>>(jsonConfigData);
+                // convert json to list of integration config (all instances, all written back)
+                var configData = IntegrationConfig.FromJson(jsonConfigData);
 
                 // save result
                 XFDynamicGridSaveDataResult saveGrid = new();
@@ -104,8 +80,9 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 foreach (XFEditedDataRow row in editRowList)
                 {
 
-                    // validate row
-                    if (!GridValidation.RowValidated(si, row, saveGrid)) return saveGrid;
+                    // validate row, deletes have no modified values to validate
+                    if (row.InsertUpdateOrDelete != DbInsUpdateDelType.Delete
+                        && !GridValidation.RowValidated(si, row, saveGrid)) return saveGrid;
 
                     // get stored configuration info for current row
                     IntegrationConfig currRowConfig = configData.FirstOrDefault(
@@ -132,16 +109,7 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
                             // insert
 
-                            // get key name and value
-                            string keyName = (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyName)];
-                            string keyValue = (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyValue)];
-
-                            if (string.IsNullOrWhiteSpace(keyName) || string.IsNullOrWhiteSpace(keyValue))
-                            {
-                                GridValidation.SetGridErrorMessage(saveGrid, "Name or Value cannot be empty");
-                                return saveGrid;
-                            }
-
+                            // duplicate row
                             if (currRowConfig != null)
                             {
                                 GridValidation.SetGridErrorMessage(saveGrid, $"{currRowConfig.KeyName} already exists");
@@ -150,8 +118,8 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
                             var intConfig = new IntegrationConfig(
                                 Convert.ToInt32(row.ModifiedDataRow?.Items[nameof(IntegrationConfig.Instance)]),
-                                keyName,
-                                keyValue,
+                                (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyName)],
+                                (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.KeyValue)],
                                 (string)row.ModifiedDataRow?.Items[nameof(IntegrationConfig.Description)]);
 
                             // insert into existing configuration before next instance number
@@ -169,12 +137,11 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                                             config => config.Instance == Convert.ToInt32(row.OriginalDataRow.Items[nameof(IntegrationConfig.Instance)]) &&
                                              config.KeyName == (string)row.OriginalDataRow.Items[nameof(IntegrationConfig.KeyName)]);
 
-                            // remove confguration
+                            // remove configuration
                             if (currRowConfig != null) { configData.Remove(currRowConfig); }
 
                             break;
 
-                        //break;
                         default:
                             break;
 
@@ -183,13 +150,13 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 }
 
                 // convert configuration list back to json
-                string updatedConfig = JsonConvert.SerializeObject(configData);
+                string updatedConfig = JsonSerializer.Serialize(configData);
 
                 // update parameter
                 HelperMethods.SetParameter(si, workspace.WorkspaceID, configDataParam, updatedConfig);
 
-                // deserialize back to datatable and store in save data
-                saveGrid.DataTable = new XFDataTable(si, JsonConvert.DeserializeObject<DataTable>(updatedConfig), null, -1);
+                // return only the instance being edited to the grid
+                saveGrid.DataTable = new XFDataTable(si, configData.Where(c => c.Instance == activeInstance).ToDataTable(), null, -1);
 
                 saveGrid.SaveDataTaskResult.ShowMessageBox = true;
                 saveGrid.SaveDataTaskResult.Message = "Configuration Saved";
@@ -201,5 +168,18 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 throw new XFException(si, ex);
             }
         }
-	}
+
+        #region get active instance
+        // instance from dashboard parameter, default to first instance
+        private static int GetActiveInstance(DashboardDynamicGridArgs args)
+        {
+            string value = args.CustomSubstVars.XFGetValue(HelperMethods.GetParameterNameWithCode(SolutionSettings.ParamInstances), "1");
+
+            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int instance))
+                throw new ArgumentException($"Instance '{value}' is invalid. It must be a numeric value.");
+
+            return instance;
+        }
+        #endregion
+    }
 }

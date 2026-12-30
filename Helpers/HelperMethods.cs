@@ -199,37 +199,6 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         }
         #endregion
 
-        #region create XFSelectionChangedTaskResult with Message and is Ok
-
-        // create XFSelectionChangedTaskResult
-        // if isOk = false then add Message
-        public static XFSelectionChangedTaskResult CreateChangedTaskResult(bool isOk, bool stopRefresh, string msg)
-        {
-            var selectionChangedTaskResult = new XFSelectionChangedTaskResult();
-
-            if (!isOk) // Failure
-            {
-                selectionChangedTaskResult.IsOK = false;
-
-                if (stopRefresh)
-                {
-                    // cancel any refresh
-                    selectionChangedTaskResult.ChangeSelectionChangedUIActionInDashboard = true;
-                    selectionChangedTaskResult.ModifiedSelectionChangedUIActionInfo.SelectionChangedUIActionType =
-                        XFSelectionChangedUIActionType.NoAction;
-                }
-            }
-
-            if (!string.IsNullOrEmpty(msg)) // If message has been supplied, set to show
-            {
-                selectionChangedTaskResult.ShowMessageBox = true;
-                selectionChangedTaskResult.Message = msg;
-            }
-
-            return selectionChangedTaskResult;
-        }
-        #endregion
-
         #region get dashboard parameter display item from value
         public static string GetParamterDisplayItemFromValue(SessionInfo si, string parameter, string item, Guid workspaceId = default)
         {
