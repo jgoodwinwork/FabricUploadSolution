@@ -28,8 +28,11 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
             Dictionary<string, string> config = IntegrationConfig.GetConfigurationByInstance(
                 si, workspaceId, (int)ProcessType.FileUpload, new[] { ConfigConstants.DataUrl });
 
-            // get OneLake folder
-            return config[ConfigConstants.DataUrl];
+            // path is workspace/lakehouse/folder, only show the folder
+            string url = config[ConfigConstants.DataUrl];
+            string[] pathParts = new Uri(url).AbsolutePath.Trim('/').Split('/', 3);
+
+            return pathParts.Length == 3 ? Uri.UnescapeDataString(pathParts[2]) : url;
         }
         #endregion
 

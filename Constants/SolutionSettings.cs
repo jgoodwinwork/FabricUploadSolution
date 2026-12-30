@@ -68,6 +68,9 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         // process name for data extract
         public const string ProcessLogDataExport = "Fabric Data Extract";
 
+        // process name for listing files
+        public const string ProcessLogListFiles = "List OneLake Files";
+
         // -------------------------- Components/Parameters ------------------------------------------
 
         // Solution Code

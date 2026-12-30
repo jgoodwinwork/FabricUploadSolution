@@ -20,11 +20,12 @@ Last updated: 2026-12-30
   extracted read-only to the session scratchpad for the automation page.
 - Fabric (OneLake) is the customer's environment. Only John runs tests that
   upload to or list it.
-- Last push: 2026-12-30, steps 8 to 13 (compiled, no differences afterwards).
+- Last push: 2026-12-30, steps 8 to 14 (compiled, no differences afterwards).
 
 ## Where we are
 
-**Code step 14 next,** the OneLake Files page. Setup and code steps 8 to 13 are done.
+**Code step 15 next,** the clean-up, re-extract and final commit. Setup and code
+steps 8 to 14 are done.
 
 The assembly on the server matches the local code. The dashboards on the server
 are ahead of `XFProject\`, which is re-extracted in step 15.
@@ -74,11 +75,13 @@ customer's.
 | 11. `RestClientException`, `RestClient` | Done 2026-12-30, builds locally. Retries and upload checked against a local stub server, not OneLake. `UploadFileStream` kept in a `To be removed` block until `Automation` is reworked |
 | 12. `Automation`, `DMStepService`, DM steps and sequences | Done 2026-12-30, pushed and loaded. John ran the step 12 tests against the test OneLake, all passed except the large extract, which could not be run. OneLake created a missing folder on upload, so a folder check was added and tested. Old POC sequences deleted |
 | 13. Data Extract page | Done 2026-12-30, pushed and loaded. John ran the page tests against the test OneLake, all passed. The first run of test 2 used the sequence's own values, so the page now has its own sequence with none. John adjusted some component sizes in OneStream, so the server has the correct version of the page |
-| 14. OneLake Files page | Not started |
+| 14. Fabric Files page | Done 2026-12-30, pushed and loaded. Listing checked against a local stub server first, then John ran the 6 page tests against the test OneLake, all passed, including both uploads |
 | 15. Clean-up, re-extract, final commit | Not started |
 
 ## Decisions
 
+- 2026-12-30: the files page is called Fabric Files, its label shows only the
+  folder, and Last Modified is in UTC.
 - 2026-12-30: a DM sequence's own parameter values override the ones a button
   passes. The page runs `Export And Upload To Fabric Db`, which has none, and the
   original sequence is kept as it was.

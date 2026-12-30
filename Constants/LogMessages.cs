@@ -28,6 +28,8 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         public static readonly string FileUploaded = "File has been uploaded";
         public static readonly string FolderNotFound = "OneLake folder not found. Check DATA_URL in the configuration: {0}";
         public static readonly string FabricUrl = "Fabric URL: {0}";
+        public static readonly string ListingFolder = "Listing files in OneLake folder: {0}";
+        public static readonly string FilesFound = "{0} files found";
         public static readonly string ResponseBody = "Response body: {0}";
 
         // FDX

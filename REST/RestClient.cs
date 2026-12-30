@@ -17,7 +17,7 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
     public class RestClient
     {
         // Class for managing REST calls
-        // Get OAuth2 access token, upload to OneLake
+        // Get OAuth2 access token, upload to OneLake, list a OneLake folder
 
         #region Fields
         private readonly HttpClient _httpClient = new HttpClient();
@@ -108,6 +108,46 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         }
         #endregion
 
+        #region List OneLake Folder
+        // returns the JSON for each page of results, sub folders are not searched
+        public List<string> ListFolder(string url)
+        {
+            // first part of the path is the workspace, the rest is the folder
+            var folderUri = new Uri(url);
+            string[] pathParts = folderUri.AbsolutePath.Trim('/').Split('/', 2);
+
+            if (pathParts.Length < 2)
+                throw new ArgumentException($"URL must contain a workspace and a folder: {url}", nameof(url));
+
+            string directory = Uri.EscapeDataString(Uri.UnescapeDataString(pathParts[1]));
+            string listUrl = $"{folderUri.GetLeftPart(UriPartial.Authority)}/{pathParts[0]}?resource=filesystem&recursive=false&directory={directory}";
+
+            var pages = new List<string>();
+            string continuation = null;
+
+            try
+            {
+                do
+                {
+                    // include token to get the next page
+                    string pageUrl = string.IsNullOrEmpty(continuation)
+                        ? listUrl : $"{listUrl}&continuation={Uri.EscapeDataString(continuation)}";
+
+                    // token is returned in the header if there are more results
+                    pages.Add(SendRequest("List folder", () => CreateUploadRequest(HttpMethod.Get, pageUrl),
+                        response => continuation = response.Headers.TryGetValues("x-ms-continuation", out var values) ? values.FirstOrDefault() : null));
+
+                } while (!string.IsNullOrEmpty(continuation));
+            }
+            catch (RestClientException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                throw new DirectoryNotFoundException(string.Format(LogMessages.FolderNotFound, url));
+            }
+
+            return pages;
+        }
+        #endregion
+
         #region Upload Stream To OneLake
         // the caller closes the stream
         public void UploadStream(Stream stream, string url)
@@ -150,7 +190,8 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
         #region Send Request With Retries
         // a request cannot be sent twice, so it is created again for each attempt
-        private string SendRequest(string action, Func<HttpRequestMessage> createRequest)
+        // readResponse is optional, to read the headers of a successful call
+        private string SendRequest(string action, Func<HttpRequestMessage> createRequest, Action<HttpResponseMessage> readResponse = null)
         {
             for (int attempt = 1; attempt <= _maxRetries; attempt++)
             {
@@ -188,6 +229,8 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                     if (response.IsSuccessStatusCode)
                     {
                         _logger.AppendToLogger($"{action}. Call successful");
+
+                        readResponse?.Invoke(response);
 
                         return body;
                     }

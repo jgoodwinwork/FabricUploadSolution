@@ -5,7 +5,9 @@ using OneStream.Shared.Wcf;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 // reference LogMessages
 using LogMsg = Workspace.__WsNamespacePrefix.__WsAssemblyName.LogMessages;
@@ -20,13 +22,23 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         #region Properties/Fields
         private readonly SessionInfo si;
         private readonly ExtenderArgs args;
+        private readonly Guid workspaceId;
         #endregion
 
         #region Constructors
+        // dashboard - workspace supplied by the calling service
+        public Automation(SessionInfo si, Guid workspaceId)
+        {
+            this.si = si;
+            this.workspaceId = workspaceId;
+        }
+
+        // data management step - workspace taken from the step
         public Automation(SessionInfo si, ExtenderArgs args)
         {
             this.si = si;
             this.args = args;
+            this.workspaceId = args.DataMgmtArgs.CurrentStep.Step.WorkspaceID;
         }
         #endregion
 
@@ -121,7 +133,7 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
                 logger.AppendToLogger(LogMsg.GetFdxConfig);
 
                 Dictionary<string, string> fdxConfig = IntegrationConfig.GetConfigurationByInstance(si,
-                    args.DataMgmtArgs.CurrentStep.Step.WorkspaceID, (int)ProcessType.DataExport, ConfigConstants.FdxRequiredKeys);
+                    workspaceId, (int)ProcessType.DataExport, ConfigConstants.FdxRequiredKeys);
 
                 // get access token and check folder before running FDX
                 RestClient client = ConnectToFabric(logger, config);
@@ -186,6 +198,83 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
         }
         #endregion
 
+        #region List OneLake Files
+        public DataTable ListOneLakeFiles()
+        {
+            // list files in the OneLake upload folder, listing only - files are not opened
+
+            // initialize logger (debug set from configuration) - true = include timestamp
+            var logger = new SimpleLogger(si, false, SolutionSettings.ProcessLogListFiles, true);
+
+            try
+            {
+                logger.RuleName = GetType().Name; // Update rule name
+
+                logger.AppendToLogger(LogMsg.ProcessStarted);
+
+                // get connection settings and set debug
+                Dictionary<string, string> config = GetApiConfig(logger, ConfigConstants.DebugFileUpload);
+
+                // get access token and check folder
+                RestClient client = ConnectToFabric(logger, config);
+
+                logger.AppendToLogger(string.Format(LogMsg.ListingFolder, config[ConfigConstants.DataUrl]));
+
+                // build table for the dashboard grid
+                DataTable dt = GetFilesTable(client.ListFolder(config[ConfigConstants.DataUrl]));
+
+                logger.AppendToLogger(string.Format(LogMsg.FilesFound, dt.Rows.Count));
+
+                logger.AppendToLogger(LogMsg.ProcessComplete);
+
+                return dt;
+            }
+            catch (Exception ex)
+            {
+                LogFailure(logger, ex); // set logger as fatal and add exception
+
+                throw new XFException(si, ex);
+            }
+            finally
+            {
+                logger.WriteToLog(); // Write to log if debug or fatal
+            }
+
+        }
+        #endregion
+
+        #region get table of files from OneLake JSON
+        private static DataTable GetFilesTable(List<string> pages)
+        {
+            var dt = new DataTable("OneLakeFiles");
+            dt.Columns.Add("Name", typeof(string));
+            dt.Columns.Add("Size (KB)", typeof(decimal));
+            dt.Columns.Add("Last Modified (UTC)", typeof(DateTime));
+
+            foreach (string page in pages)
+            {
+                using var doc = JsonDocument.Parse(page);
+
+                foreach (JsonElement path in doc.RootElement.GetProperty("paths").EnumerateArray())
+                {
+                    // skip folders, only returned for a folder
+                    if (path.TryGetProperty("isDirectory", out var isDirectory) && bool.Parse(isDirectory.ToString())) continue;
+
+                    // name includes the folder
+                    string name = Path.GetFileName(path.GetProperty("name").GetString());
+
+                    long size = long.Parse(path.GetProperty("contentLength").ToString(), CultureInfo.InvariantCulture);
+                    DateTimeOffset modified = DateTimeOffset.Parse(path.GetProperty("lastModified").GetString(), CultureInfo.InvariantCulture);
+
+                    // size in kilobytes, 1 decimal place
+                    dt.Rows.Add(name, Math.Round(size / 1024m, 1), modified.ToUniversalTime().DateTime);
+                }
+            }
+
+            return dt;
+        }
+        #endregion
+
         #region get connection settings and set debug
         private Dictionary<string, string> GetApiConfig(SimpleLogger logger, string debugKey)
         {
@@ -193,7 +282,7 @@ namespace Workspace.__WsNamespacePrefix.__WsAssemblyName
 
             // connection and debug settings are held in the file upload instance
             Dictionary<string, string> config = IntegrationConfig.GetConfigurationByInstance(si,
-                args.DataMgmtArgs.CurrentStep.Step.WorkspaceID, (int)ProcessType.FileUpload, ConfigConstants.ApiRequiredKeys);
+                workspaceId, (int)ProcessType.FileUpload, ConfigConstants.ApiRequiredKeys);
 
             // set debug from configuration
             logger.SetDebug(HelperMethods.GetBoolOrDefault(config, debugKey));

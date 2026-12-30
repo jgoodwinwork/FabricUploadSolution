@@ -12,7 +12,7 @@ It works today but is a POC-era build in an older style: Global, Debug and Confi
 instances, an active-instance selector, Newtonsoft, an older RestClient and
 hard-coded FDX settings. The aim is to bring it in line with MasterDrilling and
 BankSFTP **without rewriting what works**, add a Data Extract page (Scenario and
-Time into the DM step) and a OneLake Files page, and hand it over through
+Time into the DM step) and a Fabric Files page, and hand it over through
 GitHub with an XF Project for rebuilding the workspace.
 
 **This is built from my existing code.** Every file below names the project it
@@ -46,7 +46,7 @@ The file list is a ceiling. Nothing is added without my approval.
 | `Dashboards/Components/ComponentController.cs` | MasterDrilling. `SetActiveInstance` removed |
 | `Dashboards/DynamicGrids/ConfigGrid.cs` | MasterDrilling |
 | `Dashboards/DynamicGrids/GridValidation.cs` | MasterDrilling, plus the FDX member checks in section 3 |
-| `Dashboards/XFBR/XFBRController.cs` | `GetActiveInstanceName` replaced by the OneLake folder label (BankSFTP `GetDownloadDir`). FDX settings and selected time labels for the Data Extract page (`xCust_Bawag`) added in step 13 |
+| `Dashboards/XFBR/XFBRController.cs` | `GetActiveInstanceName` replaced by the OneLake folder label (BankSFTP `GetDownloadDir`), which shows only the folder, not the URL or IDs. FDX settings and selected time labels for the Data Extract page (`xCust_Bawag`) added in step 13 |
 | `DataAdapters/NavigationMenuAdapter.cs` | MasterDrilling |
 | `ServiceFactory/ServiceFactory.cs` | MasterDrilling |
 | `ServiceFactory/FactoryServices/ComponentService.cs` | MasterDrilling; `SetActiveInstance` route removed |
@@ -77,7 +77,7 @@ unused.
 - **Keep:** the `IntegrationInstance_FABINT` parameter, default 1.
 - **Grid deletes:** turned on in `dg_ConfigSettings_FABINT` for testing only
   (`AllowDeletes` and `ShowRemoveRowButton`), and turned off again in step 15.
-- **Add:** the Data Extract page (step 13) and the OneLake Files page (step 14),
+- **Add:** the Data Extract page (step 13) and the Fabric Files page (step 14),
   with their nav items. Data Extract (`3000_Data_Extract_FABINT`) is the default
   page. It does not use the page instance.
 - **Seed JSON:** the 8888 debug key moves to instance 1, the instance 2 keys are
@@ -187,8 +187,11 @@ several. Characters that aren't safe in a file name or URL are replaced with `_`
   DM step fails with a clear message if Scenario or Time is empty (or only `T#`).
   The scenario and time go back to their defaults when the solution is opened, not
   when moving between pages.
-- **OneLake Files:** like BankSFTP's Files page. Lists the `DATA_URL` folder,
-  files only, no recursion: Name / Size (KB) / Last Modified. List only.
+- **Fabric Files** (`4000_Fabric_Files_FABINT`): like BankSFTP's Files page. Lists
+  the `DATA_URL` folder, files only, no recursion: Name / Size (KB) / Last
+  Modified (UTC). List only. OneLake returns up to 5,000 items a call, so every
+  page of results is read. It has no debug key of its own and uses
+  `DEBUG_PROCESS_FILE_UPLOAD`.
 
 ---
 
@@ -263,6 +266,17 @@ The debug keys are only saved at this point. They take effect in step 12.
 | 6 | Change a value in Data Extract Settings, then go back to the page | The settings line shows the new value |
 | 7 | Open the solution, go to Data Extract Settings, then API Settings, then back | Opens on Data Extract, and each settings page has only its own keys |
 | 8 | Pick a scenario and time, close the solution, then reopen it | The scenario is `ACTUAL_CY_BUDRate` and the time label says nothing is selected |
+
+**Fabric Files page (step 14):** run by me only.
+
+| # | Do | Check |
+|---|---|---|
+| 1 | Open Fabric Files | The label shows only the folder, and the grid has the name, size and last modified of each file |
+| 2 | Compare it with the folder in the lakehouse | Same files and sizes, times in UTC |
+| 3 | Look for a sub-folder of the `DATA_URL` folder | Not listed, and neither are the files inside it |
+| 4 | Run Export/Upload on Data Extract, then go back to Fabric Files | The new parquet is listed |
+| 5 | Run Upload File To Fabric, then go back to Fabric Files | The file is listed |
+| 6 | Change the folder in `DATA_URL` to one that does not exist, open the page, then put it back | Fails with "OneLake folder not found", and no folder is created |
 
 ---
 
