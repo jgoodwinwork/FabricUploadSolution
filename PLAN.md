@@ -215,7 +215,8 @@ last class using them is reworked, so the project builds after every file:
 14. List-paths in `RestClient`, `Automation.ListOneLakeFiles`, the
     `DataSetService` route and the Files page. **Test.**
 15. Remove Newtonsoft (and Parquet.Net if unused), remove every `TEMP-TEST`,
-    check the `To be removed` block in `SolutionSettings` is gone,
+    check the `To be removed` blocks in `SolutionSettings` and
+    `HelperMethods` are gone,
     re-extract the XF Project, update README and PROGRESS, commit.
 
 ### Temporary test code

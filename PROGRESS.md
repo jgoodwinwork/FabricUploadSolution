@@ -24,8 +24,8 @@ Last updated: 2026-12-30
 
 ## Where we are
 
-**Code step 9 next:** `SimpleLogger`, then `HelperMethods`. Setup and code step 8
-are done.
+**Code step 10 next,** starting with `DataTableExtensions`. Setup and code steps 8
+and 9 are done.
 Nothing has been pushed to OneStream in this rework.
 
 ### Out of sync with the server
@@ -36,7 +36,7 @@ Nothing has been pushed to OneStream in this rework.
 - `GridValidation.cs`: stray `Renci` using removed locally
 - `Automation.cs`: two log calls use `AppendToLoggerWithDM` with progress values locally
 
-The step 8 files are also local only. Nothing has been pushed to OneStream since.
+The step 8 and 9 files are also local only. Nothing has been pushed to OneStream since.
 
 ### Test OneLake
 
@@ -66,7 +66,7 @@ customer's.
 | Step | Status |
 |---|---|
 | 8. `SolutionSettings`, `ConfigConstants`, `LogMessages`, `ProcessType` | Done 2026-12-30, builds locally. Old settings kept in a `To be removed` block and `SettingsType` kept in `ConfigEnums` until their last users are reworked |
-| 9. `SimpleLogger`, `HelperMethods` | Not started |
+| 9. `SimpleLogger`, `HelperMethods` | Done 2026-12-30, builds locally. Six old helpers kept in a `To be removed` block until their last users are reworked. Newtonsoft now only in `IntegrationConfig` and `ConfigGrid` |
 | 10. Config grid, validation, components, XFBR, dashboard clean-up | Not started |
 | 11. `RestClientException`, `RestClient` | Not started |
 | 12. `Automation`, `DMStepService`, DM steps and sequences | Not started |
