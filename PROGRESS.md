@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-18
+Last updated: 2026-12-30
 
 ## Environment
 
@@ -35,6 +35,17 @@ Nothing has been pushed to OneStream in this rework.
 - `SolutionSettings.cs`: `FdxTimeFilter` `T#2026M1` locally, `T#2026.Base` on the server
 - `GridValidation.cs`: stray `Renci` using removed locally
 - `Automation.cs`: two log calls use `AppendToLoggerWithDM` with progress values locally
+
+### Test OneLake
+
+Since 2026-12-30 the config grid on the server holds John's own test OneLake
+and OAuth values, not the customer's. `XFProject\` and `Export\` still hold the
+customer's.
+
+- **Step 10:** re-seed the config JSON from the server's current values. Loading
+  the `XFProject\` copy would overwrite the test values.
+- **Step 15:** put the customer's values back in the grid before the final
+  re-extract, so the test values don't go into the repo.
 
 ## Setup
 
